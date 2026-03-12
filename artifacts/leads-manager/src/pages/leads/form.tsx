@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useCreateLead, useUpdateLead, useLead } from "@/hooks/use-leads";
 import { useComerciais } from "@/hooks/use-comerciais";
@@ -6,10 +6,9 @@ import { useRoute, useLocation, Link } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, Save, Building2, User, Mail, Phone, Clock, FileText } from "lucide-react";
+import { ArrowLeft, Save, Building2, User, Mail, Phone, Clock, FileText, ClipboardPaste, X, Wand2, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Schema validation mapping directly to our API expectations
 const leadSchema = z.object({
   nome: z.string().min(2, "Nome é obrigatório"),
   email: z.string().email("Email inválido"),
@@ -24,15 +23,114 @@ const leadSchema = z.object({
 
 type LeadFormValues = z.infer<typeof leadSchema>;
 
+interface ParsedLead {
+  nome?: string;
+  email?: string;
+  telefone?: string;
+  empresa?: string;
+  descricao?: string;
+}
+
+function parseEmailText(text: string): ParsedLead {
+  const result: ParsedLead = {};
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+
+  const emailRegex = /\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/;
+  const phoneRegex = /(\+?[\d\s\-().]{7,20})/;
+
+  const fieldPatterns: Record<keyof ParsedLead, RegExp[]> = {
+    nome: [
+      /^(?:nome|name|nome completo|full name|contacto|contact)[:\s*]+(.+)/i,
+      /^(?:primeiro nome|first name)[:\s*]+(.+)/i,
+    ],
+    email: [
+      /^(?:email|e-mail|correio)[:\s*]+(.+)/i,
+    ],
+    telefone: [
+      /^(?:telefone|telef|tel|phone|telemóvel|mobile|cel|celular|contacto telefónico)[:\s*]+(.+)/i,
+    ],
+    empresa: [
+      /^(?:empresa|company|organização|organization|entidade|negócio|business)[:\s*]+(.+)/i,
+    ],
+    descricao: [
+      /^(?:mensagem|message|notas|notes|observações|observations|descrição|description|assunto|subject|comentário|comment|interesse|interest|pedido|request)[:\s*]+(.+)/i,
+    ],
+  };
+
+  const usedLines = new Set<number>();
+
+  for (const [field, patterns] of Object.entries(fieldPatterns) as [keyof ParsedLead, RegExp[]][]) {
+    for (let i = 0; i < lines.length; i++) {
+      if (usedLines.has(i)) continue;
+      for (const pattern of patterns) {
+        const match = lines[i].match(pattern);
+        if (match && match[1]?.trim()) {
+          result[field] = match[1].trim();
+          usedLines.add(i);
+          break;
+        }
+      }
+      if (result[field]) break;
+    }
+  }
+
+  // Fallback: extract email from any line
+  if (!result.email) {
+    for (let i = 0; i < lines.length; i++) {
+      if (usedLines.has(i)) continue;
+      const emailMatch = lines[i].match(emailRegex);
+      if (emailMatch) {
+        result.email = emailMatch[0];
+        usedLines.add(i);
+        break;
+      }
+    }
+  }
+
+  // Fallback: extract phone from any line
+  if (!result.telefone) {
+    for (let i = 0; i < lines.length; i++) {
+      if (usedLines.has(i)) continue;
+      const line = lines[i];
+      if (emailRegex.test(line)) continue;
+      const phoneMatch = line.match(phoneRegex);
+      if (phoneMatch && phoneMatch[1].replace(/\D/g, "").length >= 7) {
+        const candidate = phoneMatch[1].trim();
+        if (/\d{6,}/.test(candidate)) {
+          result.telefone = candidate;
+          usedLines.add(i);
+          break;
+        }
+      }
+    }
+  }
+
+  // Collect remaining non-header, non-used lines as description if no descricao found
+  if (!result.descricao) {
+    const remaining = lines
+      .filter((_, i) => !usedLines.has(i))
+      .filter((l) => l.length > 10 && !emailRegex.test(l) && !/^\*+$/.test(l))
+      .filter((l) => !/^(new response|nova resposta|typeform|submitted|enviou|form:|formulário)/i.test(l))
+      .join(" ");
+    if (remaining) result.descricao = remaining.slice(0, 500);
+  }
+
+  return result;
+}
+
 export default function LeadForm() {
   const [, setLocation] = useLocation();
   const [match, params] = useRoute("/leads/:id");
   const isEdit = match && params?.id !== "nova";
   const leadId = isEdit ? Number(params?.id) : null;
 
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [emailText, setEmailText] = useState("");
+  const [parsedPreview, setParsedPreview] = useState<ParsedLead | null>(null);
+
   const { data: leadData, isLoading: leadLoading } = useLead(leadId as number);
   const { data: comerciais } = useComerciais();
-  
+
   const createMutation = useCreateLead();
   const updateMutation = useUpdateLead();
 
@@ -48,7 +146,7 @@ export default function LeadForm() {
       comercialId: null,
       dataEnvioComercial: "",
       dataUltimoContacto: "",
-    }
+    },
   });
 
   useEffect(() => {
@@ -61,22 +159,46 @@ export default function LeadForm() {
         descricao: leadData.descricao || "",
         status: leadData.status,
         comercialId: leadData.comercialId || null,
-        dataEnvioComercial: leadData.dataEnvioComercial ? new Date(leadData.dataEnvioComercial).toISOString().slice(0, 16) : "",
-        dataUltimoContacto: leadData.dataUltimoContacto ? new Date(leadData.dataUltimoContacto).toISOString().slice(0, 16) : "",
+        dataEnvioComercial: leadData.dataEnvioComercial
+          ? new Date(leadData.dataEnvioComercial).toISOString().slice(0, 16)
+          : "",
+        dataUltimoContacto: leadData.dataUltimoContacto
+          ? new Date(leadData.dataUltimoContacto).toISOString().slice(0, 16)
+          : "",
       });
     }
   }, [isEdit, leadData, form]);
 
+  const handleEmailParse = () => {
+    const parsed = parseEmailText(emailText);
+    setParsedPreview(parsed);
+  };
+
+  const handleApplyParsed = () => {
+    if (!parsedPreview) return;
+    if (parsedPreview.nome) form.setValue("nome", parsedPreview.nome);
+    if (parsedPreview.email) form.setValue("email", parsedPreview.email);
+    if (parsedPreview.telefone) form.setValue("telefone", parsedPreview.telefone);
+    if (parsedPreview.empresa) form.setValue("empresa", parsedPreview.empresa);
+    if (parsedPreview.descricao) form.setValue("descricao", parsedPreview.descricao);
+    setShowImportModal(false);
+    setEmailText("");
+    setParsedPreview(null);
+  };
+
   const onSubmit = async (data: LeadFormValues) => {
     try {
-      // Clean up empty strings to null for optional fields to match strict API contracts
       const cleanData = {
         ...data,
         telefone: data.telefone || null,
         empresa: data.empresa || null,
         descricao: data.descricao || null,
-        dataEnvioComercial: data.dataEnvioComercial ? new Date(data.dataEnvioComercial).toISOString() : null,
-        dataUltimoContacto: data.dataUltimoContacto ? new Date(data.dataUltimoContacto).toISOString() : null,
+        dataEnvioComercial: data.dataEnvioComercial
+          ? new Date(data.dataEnvioComercial).toISOString()
+          : null,
+        dataUltimoContacto: data.dataUltimoContacto
+          ? new Date(data.dataUltimoContacto).toISOString()
+          : null,
       };
 
       if (isEdit && leadId) {
@@ -98,7 +220,9 @@ export default function LeadForm() {
         {label}
       </label>
       {children}
-      {error && <span className="text-xs text-destructive mt-1 font-medium">{error.message}</span>}
+      {error && (
+        <span className="text-xs text-destructive mt-1 font-medium">{error.message}</span>
+      )}
     </div>
   );
 
@@ -111,22 +235,40 @@ export default function LeadForm() {
   return (
     <AppLayout>
       <div className="max-w-4xl mx-auto">
-        <div className="flex items-center gap-4 mb-8 animate-in fade-in slide-in-from-left-4 duration-500">
-          <Link href="/leads" className="p-2 bg-card border border-border rounded-xl hover:bg-muted transition-colors">
-            <ArrowLeft className="w-5 h-5 text-muted-foreground" />
-          </Link>
-          <div>
-            <h1 className="text-3xl font-display font-bold text-foreground">
-              {isEdit ? "Editar Lead" : "Nova Lead"}
-            </h1>
-            <p className="text-muted-foreground">Preencha os detalhes do contacto comercial.</p>
+        <div className="flex items-center justify-between gap-4 mb-8 animate-in fade-in slide-in-from-left-4 duration-500">
+          <div className="flex items-center gap-4">
+            <Link
+              href="/leads"
+              className="p-2 bg-card border border-border rounded-xl hover:bg-muted transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5 text-muted-foreground" />
+            </Link>
+            <div>
+              <h1 className="text-3xl font-display font-bold text-foreground">
+                {isEdit ? "Editar Lead" : "Nova Lead"}
+              </h1>
+              <p className="text-muted-foreground">Preencha os detalhes do contacto comercial.</p>
+            </div>
           </div>
+
+          {!isEdit && (
+            <button
+              type="button"
+              onClick={() => setShowImportModal(true)}
+              className="flex items-center gap-2 px-5 py-3 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 text-primary font-semibold hover:bg-primary/10 hover:border-primary/60 transition-all duration-200"
+            >
+              <ClipboardPaste className="w-5 h-5" />
+              Importar do Email
+            </button>
+          )}
         </div>
 
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-700">
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-700"
+        >
           <div className="bg-card rounded-2xl border border-border/50 shadow-lg p-6 md:p-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
-              
               <div className="md:col-span-2 pb-4 border-b border-border/50 mb-2">
                 <h3 className="text-lg font-display font-semibold text-foreground flex items-center gap-2">
                   <User className="w-5 h-5 text-primary" /> Informação Principal
@@ -134,7 +276,7 @@ export default function LeadForm() {
               </div>
 
               <InputWrapper label="Nome do Contacto *" error={form.formState.errors.nome}>
-                <input 
+                <input
                   {...form.register("nome")}
                   className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
                   placeholder="Ex: João Silva"
@@ -142,7 +284,7 @@ export default function LeadForm() {
               </InputWrapper>
 
               <InputWrapper label="Email *" error={form.formState.errors.email} icon={Mail}>
-                <input 
+                <input
                   {...form.register("email")}
                   type="email"
                   className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
@@ -151,7 +293,7 @@ export default function LeadForm() {
               </InputWrapper>
 
               <InputWrapper label="Telefone" error={form.formState.errors.telefone} icon={Phone}>
-                <input 
+                <input
                   {...form.register("telefone")}
                   className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
                   placeholder="+351 900 000 000"
@@ -159,7 +301,7 @@ export default function LeadForm() {
               </InputWrapper>
 
               <InputWrapper label="Empresa" error={form.formState.errors.empresa} icon={Building2}>
-                <input 
+                <input
                   {...form.register("empresa")}
                   className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
                   placeholder="Nome da Empresa Lda."
@@ -173,7 +315,7 @@ export default function LeadForm() {
               </div>
 
               <InputWrapper label="Estado da Lead" error={form.formState.errors.status}>
-                <select 
+                <select
                   {...form.register("status")}
                   className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground font-medium"
                 >
@@ -186,27 +328,35 @@ export default function LeadForm() {
               </InputWrapper>
 
               <InputWrapper label="Comercial Atribuído" error={form.formState.errors.comercialId}>
-                <select 
+                <select
                   {...form.register("comercialId")}
                   className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground"
                 >
                   <option value="">Não atribuído</option>
-                  {comerciais?.map(c => (
-                    <option key={c.id} value={c.id}>{c.nome}</option>
+                  {comerciais?.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome}
+                    </option>
                   ))}
                 </select>
               </InputWrapper>
 
-              <InputWrapper label="Data de Envio para Comercial" error={form.formState.errors.dataEnvioComercial}>
-                <input 
+              <InputWrapper
+                label="Data de Envio para Comercial"
+                error={form.formState.errors.dataEnvioComercial}
+              >
+                <input
                   {...form.register("dataEnvioComercial")}
                   type="datetime-local"
                   className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground"
                 />
               </InputWrapper>
 
-              <InputWrapper label="Data do Último Contacto" error={form.formState.errors.dataUltimoContacto}>
-                <input 
+              <InputWrapper
+                label="Data do Último Contacto"
+                error={form.formState.errors.dataUltimoContacto}
+              >
+                <input
                   {...form.register("dataUltimoContacto")}
                   type="datetime-local"
                   className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground"
@@ -214,8 +364,12 @@ export default function LeadForm() {
               </InputWrapper>
 
               <div className="md:col-span-2">
-                <InputWrapper label="Notas / Descrição" error={form.formState.errors.descricao} icon={FileText}>
-                  <textarea 
+                <InputWrapper
+                  label="Notas / Descrição"
+                  error={form.formState.errors.descricao}
+                  icon={FileText}
+                >
+                  <textarea
                     {...form.register("descricao")}
                     rows={4}
                     className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground resize-none"
@@ -223,12 +377,11 @@ export default function LeadForm() {
                   />
                 </InputWrapper>
               </div>
-
             </div>
           </div>
 
           <div className="flex items-center justify-end gap-4 pt-4">
-            <Link 
+            <Link
               href="/leads"
               className="px-6 py-3 rounded-xl font-medium text-foreground hover:bg-muted transition-colors"
             >
@@ -254,6 +407,132 @@ export default function LeadForm() {
           </div>
         </form>
       </div>
+
+      {/* Import from Email Modal */}
+      {showImportModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => { setShowImportModal(false); setParsedPreview(null); setEmailText(""); }}
+          />
+          <div className="relative bg-card rounded-2xl border border-border shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-border flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-display font-bold text-foreground flex items-center gap-2">
+                  <ClipboardPaste className="w-5 h-5 text-primary" />
+                  Importar do Email (Typeform)
+                </h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Cola o texto do email de notificação do Typeform abaixo.
+                </p>
+              </div>
+              <button
+                onClick={() => { setShowImportModal(false); setParsedPreview(null); setEmailText(""); }}
+                className="p-2 hover:bg-muted rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5 text-muted-foreground" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <textarea
+                value={emailText}
+                onChange={(e) => { setEmailText(e.target.value); setParsedPreview(null); }}
+                rows={10}
+                className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground resize-none font-mono text-sm"
+                placeholder={`Cola aqui o texto do email do Typeform...\n\nExemplo:\nNome: João Silva\nEmail: joao@empresa.pt\nTelefone: +351 912 345 678\nEmpresa: TechCorp Lda\nMensagem: Tenho interesse em saber mais sobre...`}
+              />
+
+              {!parsedPreview && (
+                <button
+                  type="button"
+                  onClick={handleEmailParse}
+                  disabled={!emailText.trim()}
+                  className={cn(
+                    "w-full py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all duration-200",
+                    "bg-gradient-to-r from-primary to-primary/90 text-primary-foreground",
+                    "hover:shadow-lg hover:shadow-primary/25 disabled:opacity-40 disabled:cursor-not-allowed"
+                  )}
+                >
+                  <Wand2 className="w-5 h-5" />
+                  Extrair Dados Automaticamente
+                </button>
+              )}
+
+              {parsedPreview && (
+                <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-300">
+                  <div className="bg-green-500/10 border border-green-500/20 rounded-xl p-4">
+                    <p className="text-sm font-semibold text-green-700 dark:text-green-400 flex items-center gap-2 mb-3">
+                      <CheckCircle className="w-4 h-4" />
+                      Dados extraídos com sucesso! Confirme antes de aplicar:
+                    </p>
+                    <div className="grid grid-cols-1 gap-2 text-sm">
+                      {parsedPreview.nome && (
+                        <div className="flex gap-2">
+                          <span className="font-semibold text-muted-foreground w-24 shrink-0">Nome:</span>
+                          <span className="text-foreground">{parsedPreview.nome}</span>
+                        </div>
+                      )}
+                      {parsedPreview.email && (
+                        <div className="flex gap-2">
+                          <span className="font-semibold text-muted-foreground w-24 shrink-0">Email:</span>
+                          <span className="text-foreground">{parsedPreview.email}</span>
+                        </div>
+                      )}
+                      {parsedPreview.telefone && (
+                        <div className="flex gap-2">
+                          <span className="font-semibold text-muted-foreground w-24 shrink-0">Telefone:</span>
+                          <span className="text-foreground">{parsedPreview.telefone}</span>
+                        </div>
+                      )}
+                      {parsedPreview.empresa && (
+                        <div className="flex gap-2">
+                          <span className="font-semibold text-muted-foreground w-24 shrink-0">Empresa:</span>
+                          <span className="text-foreground">{parsedPreview.empresa}</span>
+                        </div>
+                      )}
+                      {parsedPreview.descricao && (
+                        <div className="flex gap-2">
+                          <span className="font-semibold text-muted-foreground w-24 shrink-0">Notas:</span>
+                          <span className="text-foreground line-clamp-3">{parsedPreview.descricao}</span>
+                        </div>
+                      )}
+                      {!parsedPreview.nome && !parsedPreview.email && (
+                        <p className="text-amber-600 dark:text-amber-400">
+                          Não foi possível extrair dados. Verifica se o texto está no formato correto.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => { setParsedPreview(null); }}
+                      className="flex-1 py-3 rounded-xl border border-border font-medium text-foreground hover:bg-muted transition-colors"
+                    >
+                      Tentar Novamente
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleApplyParsed}
+                      disabled={!parsedPreview.nome && !parsedPreview.email}
+                      className={cn(
+                        "flex-1 py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all",
+                        "bg-gradient-to-r from-primary to-primary/90 text-primary-foreground",
+                        "hover:shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
+                      )}
+                    >
+                      <CheckCircle className="w-5 h-5" />
+                      Aplicar ao Formulário
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </AppLayout>
   );
 }
