@@ -6,8 +6,8 @@ import { useRoute, useLocation, Link } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, Save, Building2, User, Mail, Phone, Clock, FileText, ClipboardPaste, X, Wand2, CheckCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { ArrowLeft, Save, Building2, User, Mail, Phone, Clock, FileText, ClipboardPaste, X, Wand2, CheckCircle, Send } from "lucide-react";
+import { cn, formatDate } from "@/lib/utils";
 
 const leadSchema = z.object({
   nome: z.string().min(2, "Nome é obrigatório"),
@@ -116,6 +116,32 @@ function parseEmailText(text: string): ParsedLead {
   }
 
   return result;
+}
+
+function buildMailtoLink(lead: {
+  nome: string;
+  email: string;
+  telefone?: string | null;
+  empresa?: string | null;
+  descricao?: string | null;
+  dataEntrada?: string | null;
+  dataEnvioComercial?: string | null;
+}, comercialEmail: string, comercialNome: string): string {
+  const subject = encodeURIComponent(`Lead: ${lead.nome}${lead.empresa ? ` — ${lead.empresa}` : ""}`);
+  const body = encodeURIComponent(
+    `Olá ${comercialNome},\n\nFoi-te atribuída uma nova lead. Segue o resumo:\n\n` +
+    `━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+    `👤 Nome: ${lead.nome}\n` +
+    `📧 Email: ${lead.email}\n` +
+    (lead.telefone ? `📞 Telefone: ${lead.telefone}\n` : "") +
+    (lead.empresa ? `🏢 Empresa: ${lead.empresa}\n` : "") +
+    `📅 Data de Entrada: ${formatDate(lead.dataEntrada)}\n` +
+    (lead.dataEnvioComercial ? `📤 Enviada em: ${formatDate(lead.dataEnvioComercial)}\n` : "") +
+    (lead.descricao ? `\n📝 Notas:\n${lead.descricao}\n` : "") +
+    `━━━━━━━━━━━━━━━━━━━━━━━━\n\n` +
+    `Por favor, entra em contacto o mais brevemente possível.\n\nCumprimentos`
+  );
+  return `mailto:${comercialEmail}?subject=${subject}&body=${body}`;
 }
 
 export default function LeadForm() {
@@ -227,6 +253,8 @@ export default function LeadForm() {
   );
 
   const isPending = createMutation.isPending || updateMutation.isPending;
+  const watchedComercialId = form.watch("comercialId");
+  const selectedComercial = comerciais?.find((c) => c.id === Number(watchedComercialId));
 
   if (isEdit && leadLoading) {
     return <AppLayout><div className="p-8 text-center">A carregar...</div></AppLayout>;
@@ -380,7 +408,36 @@ export default function LeadForm() {
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-4 pt-4">
+          <div className="flex items-center justify-between gap-4 pt-4">
+            <div className="flex items-center gap-3">
+              {isEdit && selectedComercial && (
+                <a
+                  href={buildMailtoLink(
+                    {
+                      nome: form.watch("nome"),
+                      email: form.watch("email"),
+                      telefone: form.watch("telefone"),
+                      empresa: form.watch("empresa"),
+                      descricao: form.watch("descricao"),
+                      dataEntrada: leadData?.dataEntrada as string | undefined,
+                      dataEnvioComercial: form.watch("dataEnvioComercial"),
+                    },
+                    selectedComercial.email,
+                    selectedComercial.nome
+                  )}
+                  className={cn(
+                    "px-5 py-3 rounded-xl font-semibold flex items-center gap-2 transition-all duration-200",
+                    "bg-emerald-600 text-white shadow-lg shadow-emerald-600/25",
+                    "hover:bg-emerald-700 hover:shadow-xl hover:shadow-emerald-600/30 hover:-translate-y-0.5"
+                  )}
+                  title={`Enviar lead por email para ${selectedComercial.nome} (${selectedComercial.email})`}
+                >
+                  <Send className="w-4 h-4" />
+                  Enviar ao Comercial
+                </a>
+              )}
+            </div>
+            <div className="flex items-center gap-4">
             <Link
               href="/leads"
               className="px-6 py-3 rounded-xl font-medium text-foreground hover:bg-muted transition-colors"
@@ -404,6 +461,7 @@ export default function LeadForm() {
               )}
               {isEdit ? "Guardar Alterações" : "Criar Lead"}
             </button>
+          </div>
           </div>
         </form>
       </div>
