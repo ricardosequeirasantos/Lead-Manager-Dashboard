@@ -1,0 +1,29 @@
+import { pgTable, serial, text, timestamp, integer } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+import { comerciaisTable } from "./comerciais";
+
+export const leadStatusEnum = ["nova", "atribuida", "contactada", "potencial", "perdida"] as const;
+export type LeadStatus = (typeof leadStatusEnum)[number];
+
+export const leadsTable = pgTable("leads", {
+  id: serial("id").primaryKey(),
+  nome: text("nome").notNull(),
+  email: text("email").notNull(),
+  telefone: text("telefone"),
+  empresa: text("empresa"),
+  descricao: text("descricao"),
+  status: text("status").notNull().default("nova"),
+  dataEntrada: timestamp("data_entrada").defaultNow().notNull(),
+  dataEnvioComercial: timestamp("data_envio_comercial"),
+  dataUltimoContacto: timestamp("data_ultimo_contacto"),
+  comercialId: integer("comercial_id").references(() => comerciaisTable.id),
+});
+
+export const insertLeadSchema = createInsertSchema(leadsTable).omit({
+  id: true,
+  dataEntrada: true,
+});
+
+export type InsertLead = z.infer<typeof insertLeadSchema>;
+export type Lead = typeof leadsTable.$inferSelect;

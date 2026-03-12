@@ -1,15 +1,18 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: API specification for Leads Management
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: leads
+    description: Lead management operations
+  - name: comerciais
+    description: Sales representative management
 paths:
   /healthz:
     get:
@@ -24,6 +27,190 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /leads:
+    get:
+      operationId: listLeads
+      tags: [leads]
+      summary: List all leads
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [nova, atribuida, contactada, potencial, perdida]
+        - name: comercialId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of leads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Lead"
+    post:
+      operationId: createLead
+      tags: [leads]
+      summary: Create a new lead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLeadInput"
+      responses:
+        "201":
+          description: Lead created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+
+  /leads/{id}:
+    get:
+      operationId: getLead
+      tags: [leads]
+      summary: Get a lead by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lead found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "404":
+          description: Lead not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateLead
+      tags: [leads]
+      summary: Update a lead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLeadInput"
+      responses:
+        "200":
+          description: Lead updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "404":
+          description: Lead not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteLead
+      tags: [leads]
+      summary: Delete a lead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Lead deleted
+        "404":
+          description: Lead not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /comerciais:
+    get:
+      operationId: listComerciais
+      tags: [comerciais]
+      summary: List all sales representatives
+      responses:
+        "200":
+          description: List of comerciais
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Comercial"
+    post:
+      operationId: createComercial
+      tags: [comerciais]
+      summary: Create a new sales representative
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateComercialInput"
+      responses:
+        "201":
+          description: Comercial created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comercial"
+
+  /comerciais/{id}:
+    delete:
+      operationId: deleteComercial
+      tags: [comerciais]
+      summary: Delete a sales representative
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Comercial deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [leads]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +221,178 @@ components:
       required:
         - status
 
+    Lead:
+      type: object
+      properties:
+        id:
+          type: integer
+        nome:
+          type: string
+        email:
+          type: string
+        telefone:
+          type: string
+          nullable: true
+        empresa:
+          type: string
+          nullable: true
+        descricao:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [nova, atribuida, contactada, potencial, perdida]
+        dataEntrada:
+          type: string
+          format: date-time
+        dataEnvioComercial:
+          type: string
+          format: date-time
+          nullable: true
+        dataUltimoContacto:
+          type: string
+          format: date-time
+          nullable: true
+        comercialId:
+          type: integer
+          nullable: true
+        comercialNome:
+          type: string
+          nullable: true
+        diasSemContacto:
+          type: integer
+          nullable: true
+      required:
+        - id
+        - nome
+        - email
+        - status
+        - dataEntrada
+
+    CreateLeadInput:
+      type: object
+      properties:
+        nome:
+          type: string
+        email:
+          type: string
+        telefone:
+          type: string
+          nullable: true
+        empresa:
+          type: string
+          nullable: true
+        descricao:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [nova, atribuida, contactada, potencial, perdida]
+          default: nova
+        comercialId:
+          type: integer
+          nullable: true
+        dataEnvioComercial:
+          type: string
+          format: date-time
+          nullable: true
+        dataUltimoContacto:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - nome
+        - email
+
+    UpdateLeadInput:
+      type: object
+      properties:
+        nome:
+          type: string
+        email:
+          type: string
+        telefone:
+          type: string
+          nullable: true
+        empresa:
+          type: string
+          nullable: true
+        descricao:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [nova, atribuida, contactada, potencial, perdida]
+        comercialId:
+          type: integer
+          nullable: true
+        dataEnvioComercial:
+          type: string
+          format: date-time
+          nullable: true
+        dataUltimoContacto:
+          type: string
+          format: date-time
+          nullable: true
+
+    Comercial:
+      type: object
+      properties:
+        id:
+          type: integer
+        nome:
+          type: string
+        email:
+          type: string
+        totalLeads:
+          type: integer
+      required:
+        - id
+        - nome
+        - email
+        - totalLeads
+
+    CreateComercialInput:
+      type: object
+      properties:
+        nome:
+          type: string
+        email:
+          type: string
+      required:
+        - nome
+        - email
+
+    DashboardStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        novas:
+          type: integer
+        semContacto5Dias:
+          type: integer
+        perdidas:
+          type: integer
+        potencial:
+          type: integer
+        contactadas:
+          type: integer
+        atribuidas:
+          type: integer
+      required:
+        - total
+        - novas
+        - semContacto5Dias
+        - perdidas
+        - potencial
+        - contactadas
+        - atribuidas
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

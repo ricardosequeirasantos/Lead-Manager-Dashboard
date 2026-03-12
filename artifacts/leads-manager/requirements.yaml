@@ -1,0 +1,17 @@
+packages:
+  "framer-motion": "For smooth page transitions and beautiful micro-interactions"
+  "lucide-react": "For beautiful, consistent iconography throughout the dashboard"
+  "react-hook-form": "For robust form state management and validation"
+  "@hookform/resolvers": "To integrate Zod validation with react-hook-form"
+  "zod": "For strict schema validation on client-side forms"
+  "date-fns": "For elegant date formatting and manipulation in Portuguese"
+  "clsx": "For dynamic class name construction"
+  "tailwind-merge": "To resolve Tailwind class conflicts intelligently"
+  "recharts": "For stunning data visualization on the dashboard"
+
+images: []
+
+notes:
+  - "Assuming generated API hooks are available in @workspace/api-client-react as per implementation notes."
+  - "The UI is entirely in Portuguese (Portugal) as requested."
+  - "Using a modern SaaS aesthetic: clean lines, subtle shadows, and a professional indigo/slate color palette."
