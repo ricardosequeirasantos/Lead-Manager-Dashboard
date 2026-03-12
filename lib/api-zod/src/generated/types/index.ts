@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./arquivarLeadInput";
 export * from "./comercial";
 export * from "./createComercialInput";
 export * from "./createLeadInput";

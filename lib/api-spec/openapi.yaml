@@ -45,6 +45,11 @@ paths:
           required: false
           schema:
             type: integer
+        - name: incluirArquivadas
+          in: query
+          required: false
+          schema:
+            type: boolean
       responses:
         "200":
           description: List of leads
@@ -138,6 +143,37 @@ paths:
       responses:
         "204":
           description: Lead deleted
+        "404":
+          description: Lead not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /leads/{id}/arquivar:
+    patch:
+      operationId: arquivarLead
+      tags: [leads]
+      summary: Archive or unarchive a lead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArquivarLeadInput"
+      responses:
+        "200":
+          description: Lead archived/unarchived
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
         "404":
           description: Lead not found
           content:
@@ -271,6 +307,8 @@ components:
         status:
           type: string
           enum: [nova, atribuida, contactada, potencial, perdida]
+        arquivada:
+          type: boolean
         dataEntrada:
           type: string
           format: date-time
@@ -296,6 +334,7 @@ components:
         - nome
         - email
         - status
+        - arquivada
         - dataEntrada
 
     CreateLeadInput:
@@ -363,6 +402,14 @@ components:
           type: string
           format: date-time
           nullable: true
+
+    ArquivarLeadInput:
+      type: object
+      properties:
+        arquivada:
+          type: boolean
+      required:
+        - arquivada
 
     Comercial:
       type: object

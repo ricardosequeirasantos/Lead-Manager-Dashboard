@@ -1,20 +1,28 @@
 import { useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { useLeads, useDeleteLead } from "@/hooks/use-leads";
+import { useLeads, useDeleteLead, useArquivarLead } from "@/hooks/use-leads";
 import { useComerciais } from "@/hooks/use-comerciais";
 import { Link, useLocation } from "wouter";
-import { Plus, Search, Filter, Edit2, Trash2, Mail, Phone } from "lucide-react";
+import { Plus, Search, Filter, Edit2, Trash2, Mail, Phone, Archive, ArchiveRestore, Eye } from "lucide-react";
 import { getLeadStatusColor, getStatusLabel, formatDate, cn } from "@/lib/utils";
-import type { ListLeadsStatus } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { ListLeadsParams } from "@workspace/api-client-react/src/generated/api.schemas";
 
 export default function LeadsList() {
   const [, setLocation] = useLocation();
-  const [statusFilter, setStatusFilter] = useState<ListLeadsStatus | undefined>(undefined);
+  const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
   const [comercialFilter, setComercialFilter] = useState<number | undefined>(undefined);
+  const [mostrarArquivadas, setMostrarArquivadas] = useState(false);
 
-  const { data: leads, isLoading } = useLeads({ status: statusFilter, comercialId: comercialFilter });
+  const params: ListLeadsParams = {
+    status: statusFilter as any,
+    comercialId: comercialFilter,
+    incluirArquivadas: mostrarArquivadas || undefined,
+  };
+
+  const { data: leads, isLoading } = useLeads(params);
   const { data: comerciais } = useComerciais();
   const deleteMutation = useDeleteLead();
+  const arquivarMutation = useArquivarLead();
 
   const handleDelete = (e: React.MouseEvent, id: number) => {
     e.stopPropagation();
@@ -23,9 +31,20 @@ export default function LeadsList() {
     }
   };
 
+  const handleArquivar = (e: React.MouseEvent, id: number, arquivada: boolean) => {
+    e.stopPropagation();
+    arquivarMutation.mutate({ id, data: { arquivada: !arquivada } });
+  };
+
   const handleRowClick = (id: number) => {
     setLocation(`/leads/${id}`);
   };
+
+  const leadsVisiveis = mostrarArquivadas
+    ? leads
+    : leads?.filter((l) => !l.arquivada);
+
+  const arquivadasCount = leads?.filter((l) => l.arquivada).length ?? 0;
 
   return (
     <AppLayout>
@@ -52,7 +71,7 @@ export default function LeadsList() {
         <select
           className="w-full md:w-48 px-4 py-2.5 rounded-xl bg-background border border-border text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
           value={statusFilter || ""}
-          onChange={(e) => setStatusFilter(e.target.value ? (e.target.value as ListLeadsStatus) : undefined)}
+          onChange={(e) => setStatusFilter(e.target.value || undefined)}
         >
           <option value="">Todos os Estados</option>
           <option value="nova">Nova</option>
@@ -72,10 +91,35 @@ export default function LeadsList() {
             <option key={c.id} value={c.id}>{c.nome}</option>
           ))}
         </select>
+
+        {/* Toggle arquivadas */}
+        <button
+          onClick={() => setMostrarArquivadas(!mostrarArquivadas)}
+          className={cn(
+            "ml-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium border transition-all",
+            mostrarArquivadas
+              ? "bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100"
+              : "bg-background border-border text-muted-foreground hover:border-amber-300 hover:text-amber-700"
+          )}
+        >
+          <Archive className="w-4 h-4" />
+          {mostrarArquivadas ? "Ocultar Arquivadas" : "Ver Arquivadas"}
+          {!mostrarArquivadas && arquivadasCount > 0 && (
+            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-xs font-bold">
+              {arquivadasCount}
+            </span>
+          )}
+        </button>
       </div>
 
-      {/* Leads Table Card */}
+      {/* Leads Table */}
       <div className="bg-card rounded-2xl border border-border/50 shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-8 duration-500 delay-200">
+        {mostrarArquivadas && (
+          <div className="px-6 py-3 bg-amber-50 border-b border-amber-200 flex items-center gap-2 text-sm text-amber-700 font-medium">
+            <Archive className="w-4 h-4" />
+            A mostrar leads arquivadas. Clique em <ArchiveRestore className="w-4 h-4 inline" /> para restaurar.
+          </div>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="bg-muted/30 text-muted-foreground uppercase text-xs tracking-wider">
@@ -97,7 +141,7 @@ export default function LeadsList() {
                     A carregar dados...
                   </td>
                 </tr>
-              ) : leads?.length === 0 ? (
+              ) : leadsVisiveis?.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="p-12 text-center">
                     <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-4">
@@ -108,19 +152,29 @@ export default function LeadsList() {
                   </td>
                 </tr>
               ) : (
-                leads?.map((lead) => (
+                leadsVisiveis?.map((lead) => (
                   <tr
                     key={lead.id}
                     onClick={() => handleRowClick(lead.id)}
-                    className="hover:bg-primary/5 transition-colors cursor-pointer group border-l-4 border-l-transparent hover:border-l-primary"
+                    className={cn(
+                      "transition-colors cursor-pointer group border-l-4 border-l-transparent",
+                      lead.arquivada
+                        ? "opacity-60 bg-muted/20 hover:opacity-80 hover:bg-amber-50/50 hover:border-l-amber-400"
+                        : "hover:bg-primary/5 hover:border-l-primary"
+                    )}
                   >
                     <td className="px-6 py-4">
-                      <div className="font-semibold text-foreground group-hover:text-primary transition-colors">{lead.nome}</div>
-                      <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1"><Mail className="w-3 h-3" /> {lead.email}</span>
-                        {lead.telefone && (
-                          <span className="flex items-center gap-1"><Phone className="w-3 h-3" /> {lead.telefone}</span>
-                        )}
+                      <div className="flex items-center gap-2">
+                        {lead.arquivada && <Archive className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
+                        <div>
+                          <div className="font-semibold text-foreground group-hover:text-primary transition-colors">{lead.nome}</div>
+                          <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                            <span className="flex items-center gap-1"><Mail className="w-3 h-3" /> {lead.email}</span>
+                            {lead.telefone && (
+                              <span className="flex items-center gap-1"><Phone className="w-3 h-3" /> {lead.telefone}</span>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="px-6 py-4 text-foreground/80 font-medium">{lead.empresa || "—"}</td>
@@ -128,10 +182,14 @@ export default function LeadsList() {
                       <span
                         className={cn(
                           "inline-flex px-3 py-1 rounded-full text-xs font-bold border shadow-sm",
-                          getLeadStatusColor(lead.status, lead.diasSemContacto)
+                          lead.arquivada
+                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                            : getLeadStatusColor(lead.status, lead.diasSemContacto)
                         )}
                       >
-                        {lead.diasSemContacto && lead.diasSemContacto > 5
+                        {lead.arquivada
+                          ? "Arquivada"
+                          : lead.diasSemContacto && lead.diasSemContacto > 5
                           ? "⚠️ S/ Contacto (+5d)"
                           : getStatusLabel(lead.status)}
                       </span>
@@ -160,6 +218,22 @@ export default function LeadsList() {
                         >
                           <Edit2 className="w-4 h-4" />
                         </Link>
+                        {/* Archive / Restore button — for perdidas or already archived */}
+                        {(lead.status === "perdida" || lead.arquivada) && (
+                          <button
+                            onClick={(e) => handleArquivar(e, lead.id, lead.arquivada)}
+                            className={cn(
+                              "p-2 rounded-lg transition-colors",
+                              lead.arquivada
+                                ? "text-amber-600 hover:bg-amber-50"
+                                : "text-slate-500 hover:bg-slate-100"
+                            )}
+                            title={lead.arquivada ? "Restaurar Lead" : "Arquivar Lead"}
+                            disabled={arquivarMutation.isPending}
+                          >
+                            {lead.arquivada ? <ArchiveRestore className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
+                          </button>
+                        )}
                         <button
                           onClick={(e) => handleDelete(e, lead.id)}
                           className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950 rounded-lg transition-colors"

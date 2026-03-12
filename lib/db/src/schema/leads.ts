@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, integer } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, integer, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { comerciaisTable } from "./comerciais";
@@ -18,6 +18,7 @@ export const leadsTable = pgTable("leads", {
   dataEnvioComercial: timestamp("data_envio_comercial"),
   dataUltimoContacto: timestamp("data_ultimo_contacto"),
   comercialId: integer("comercial_id").references(() => comerciaisTable.id),
+  arquivada: boolean("arquivada").notNull().default(false),
 });
 
 export const insertLeadSchema = createInsertSchema(leadsTable).omit({

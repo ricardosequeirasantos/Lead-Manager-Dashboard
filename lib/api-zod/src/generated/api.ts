@@ -23,6 +23,7 @@ export const ListLeadsQueryParams = zod.object({
     .enum(["nova", "atribuida", "contactada", "potencial", "perdida"])
     .optional(),
   comercialId: zod.coerce.number().optional(),
+  incluirArquivadas: zod.coerce.boolean().optional(),
 });
 
 export const ListLeadsResponseItem = zod.object({
@@ -33,6 +34,7 @@ export const ListLeadsResponseItem = zod.object({
   empresa: zod.string().nullish(),
   descricao: zod.string().nullish(),
   status: zod.enum(["nova", "atribuida", "contactada", "potencial", "perdida"]),
+  arquivada: zod.boolean(),
   dataEntrada: zod.date(),
   dataEnvioComercial: zod.date().nullish(),
   dataUltimoContacto: zod.date().nullish(),
@@ -76,6 +78,7 @@ export const GetLeadResponse = zod.object({
   empresa: zod.string().nullish(),
   descricao: zod.string().nullish(),
   status: zod.enum(["nova", "atribuida", "contactada", "potencial", "perdida"]),
+  arquivada: zod.boolean(),
   dataEntrada: zod.date(),
   dataEnvioComercial: zod.date().nullish(),
   dataUltimoContacto: zod.date().nullish(),
@@ -113,6 +116,7 @@ export const UpdateLeadResponse = zod.object({
   empresa: zod.string().nullish(),
   descricao: zod.string().nullish(),
   status: zod.enum(["nova", "atribuida", "contactada", "potencial", "perdida"]),
+  arquivada: zod.boolean(),
   dataEntrada: zod.date(),
   dataEnvioComercial: zod.date().nullish(),
   dataUltimoContacto: zod.date().nullish(),
@@ -126,6 +130,34 @@ export const UpdateLeadResponse = zod.object({
  */
 export const DeleteLeadParams = zod.object({
   id: zod.coerce.number(),
+});
+
+/**
+ * @summary Archive or unarchive a lead
+ */
+export const ArquivarLeadParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ArquivarLeadBody = zod.object({
+  arquivada: zod.boolean(),
+});
+
+export const ArquivarLeadResponse = zod.object({
+  id: zod.number(),
+  nome: zod.string(),
+  email: zod.string(),
+  telefone: zod.string().nullish(),
+  empresa: zod.string().nullish(),
+  descricao: zod.string().nullish(),
+  status: zod.enum(["nova", "atribuida", "contactada", "potencial", "perdida"]),
+  arquivada: zod.boolean(),
+  dataEntrada: zod.date(),
+  dataEnvioComercial: zod.date().nullish(),
+  dataUltimoContacto: zod.date().nullish(),
+  comercialId: zod.number().nullish(),
+  comercialNome: zod.string().nullish(),
+  diasSemContacto: zod.number().nullish(),
 });
 
 /**

@@ -1,14 +1,38 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { leadsTable, comerciaisTable } from "@workspace/db/schema";
-import { eq, sql, isNull, and, or } from "drizzle-orm";
+import { eq, sql, isNull, and, or, ne } from "drizzle-orm";
 import {
   CreateLeadBody,
   UpdateLeadBody,
   ListLeadsQueryParams,
+  ArquivarLeadBody,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
+
+function calcDiasSemContacto(lead: { dataUltimoContacto: Date | null; dataEnvioComercial: Date | null; dataEntrada: Date }) {
+  const now = new Date();
+  const refDate = lead.dataUltimoContacto ?? lead.dataEnvioComercial ?? lead.dataEntrada;
+  if (!refDate) return null;
+  return Math.floor((now.getTime() - new Date(refDate).getTime()) / (1000 * 60 * 60 * 24));
+}
+
+const leadSelect = {
+  id: leadsTable.id,
+  nome: leadsTable.nome,
+  email: leadsTable.email,
+  telefone: leadsTable.telefone,
+  empresa: leadsTable.empresa,
+  descricao: leadsTable.descricao,
+  status: leadsTable.status,
+  arquivada: leadsTable.arquivada,
+  dataEntrada: leadsTable.dataEntrada,
+  dataEnvioComercial: leadsTable.dataEnvioComercial,
+  dataUltimoContacto: leadsTable.dataUltimoContacto,
+  comercialId: leadsTable.comercialId,
+  comercialNome: comerciaisTable.nome,
+};
 
 router.get("/leads", async (req, res) => {
   try {
@@ -16,6 +40,12 @@ router.get("/leads", async (req, res) => {
     const filters = query.success ? query.data : {};
 
     const conditions = [];
+
+    // By default, exclude archived leads unless explicitly requested
+    if (!filters.incluirArquivadas) {
+      conditions.push(eq(leadsTable.arquivada, false));
+    }
+
     if (filters.status) {
       conditions.push(eq(leadsTable.status, filters.status));
     }
@@ -24,38 +54,12 @@ router.get("/leads", async (req, res) => {
     }
 
     const rows = await db
-      .select({
-        id: leadsTable.id,
-        nome: leadsTable.nome,
-        email: leadsTable.email,
-        telefone: leadsTable.telefone,
-        empresa: leadsTable.empresa,
-        descricao: leadsTable.descricao,
-        status: leadsTable.status,
-        dataEntrada: leadsTable.dataEntrada,
-        dataEnvioComercial: leadsTable.dataEnvioComercial,
-        dataUltimoContacto: leadsTable.dataUltimoContacto,
-        comercialId: leadsTable.comercialId,
-        comercialNome: comerciaisTable.nome,
-      })
+      .select(leadSelect)
       .from(leadsTable)
       .leftJoin(comerciaisTable, eq(leadsTable.comercialId, comerciaisTable.id))
       .where(conditions.length > 0 ? and(...conditions) : undefined);
 
-    const now = new Date();
-    const result = rows.map((lead) => {
-      let diasSemContacto: number | null = null;
-      const refDate = lead.dataUltimoContacto ?? lead.dataEnvioComercial ?? lead.dataEntrada;
-      if (refDate) {
-        diasSemContacto = Math.floor((now.getTime() - new Date(refDate).getTime()) / (1000 * 60 * 60 * 24));
-      }
-      return {
-        ...lead,
-        diasSemContacto,
-      };
-    });
-
-    res.json(result);
+    res.json(rows.map((lead) => ({ ...lead, diasSemContacto: calcDiasSemContacto(lead) })));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Erro interno do servidor" });
@@ -66,12 +70,7 @@ router.post("/leads", async (req, res) => {
   try {
     const body = CreateLeadBody.parse(req.body);
     const [lead] = await db.insert(leadsTable).values(body).returning();
-    const now = new Date();
-    const refDate = lead.dataUltimoContacto ?? lead.dataEnvioComercial ?? lead.dataEntrada;
-    const diasSemContacto = refDate
-      ? Math.floor((now.getTime() - new Date(refDate).getTime()) / (1000 * 60 * 60 * 24))
-      : null;
-    res.status(201).json({ ...lead, comercialNome: null, diasSemContacto });
+    res.status(201).json({ ...lead, comercialNome: null, diasSemContacto: calcDiasSemContacto(lead) });
   } catch (err: unknown) {
     if (err instanceof Error && err.name === "ZodError") {
       res.status(400).json({ error: "Dados inválidos" });
@@ -88,36 +87,15 @@ router.get("/leads/:id", async (req, res) => {
     if (isNaN(id)) return res.status(400).json({ error: "ID inválido" });
 
     const rows = await db
-      .select({
-        id: leadsTable.id,
-        nome: leadsTable.nome,
-        email: leadsTable.email,
-        telefone: leadsTable.telefone,
-        empresa: leadsTable.empresa,
-        descricao: leadsTable.descricao,
-        status: leadsTable.status,
-        dataEntrada: leadsTable.dataEntrada,
-        dataEnvioComercial: leadsTable.dataEnvioComercial,
-        dataUltimoContacto: leadsTable.dataUltimoContacto,
-        comercialId: leadsTable.comercialId,
-        comercialNome: comerciaisTable.nome,
-      })
+      .select(leadSelect)
       .from(leadsTable)
       .leftJoin(comerciaisTable, eq(leadsTable.comercialId, comerciaisTable.id))
       .where(eq(leadsTable.id, id));
 
-    if (rows.length === 0) {
-      return res.status(404).json({ error: "Lead não encontrada" });
-    }
+    if (rows.length === 0) return res.status(404).json({ error: "Lead não encontrada" });
 
     const lead = rows[0];
-    const now = new Date();
-    const refDate = lead.dataUltimoContacto ?? lead.dataEnvioComercial ?? lead.dataEntrada;
-    const diasSemContacto = refDate
-      ? Math.floor((now.getTime() - new Date(refDate).getTime()) / (1000 * 60 * 60 * 24))
-      : null;
-
-    res.json({ ...lead, diasSemContacto });
+    res.json({ ...lead, diasSemContacto: calcDiasSemContacto(lead) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Erro interno do servidor" });
@@ -130,30 +108,44 @@ router.put("/leads/:id", async (req, res) => {
     if (isNaN(id)) return res.status(400).json({ error: "ID inválido" });
 
     const body = UpdateLeadBody.parse(req.body);
-    const [lead] = await db
-      .update(leadsTable)
-      .set(body)
-      .where(eq(leadsTable.id, id))
-      .returning();
+    const [lead] = await db.update(leadsTable).set(body).where(eq(leadsTable.id, id)).returning();
 
     if (!lead) return res.status(404).json({ error: "Lead não encontrada" });
 
     let comercialNome: string | null = null;
     if (lead.comercialId) {
-      const [com] = await db
-        .select({ nome: comerciaisTable.nome })
-        .from(comerciaisTable)
-        .where(eq(comerciaisTable.id, lead.comercialId));
+      const [com] = await db.select({ nome: comerciaisTable.nome }).from(comerciaisTable).where(eq(comerciaisTable.id, lead.comercialId));
       comercialNome = com?.nome ?? null;
     }
 
-    const now = new Date();
-    const refDate = lead.dataUltimoContacto ?? lead.dataEnvioComercial ?? lead.dataEntrada;
-    const diasSemContacto = refDate
-      ? Math.floor((now.getTime() - new Date(refDate).getTime()) / (1000 * 60 * 60 * 24))
-      : null;
+    res.json({ ...lead, comercialNome, diasSemContacto: calcDiasSemContacto(lead) });
+  } catch (err: unknown) {
+    if (err instanceof Error && err.name === "ZodError") {
+      res.status(400).json({ error: "Dados inválidos" });
+    } else {
+      console.error(err);
+      res.status(500).json({ error: "Erro interno do servidor" });
+    }
+  }
+});
 
-    res.json({ ...lead, comercialNome, diasSemContacto });
+router.patch("/leads/:id/arquivar", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "ID inválido" });
+
+    const { arquivada } = ArquivarLeadBody.parse(req.body);
+    const [lead] = await db.update(leadsTable).set({ arquivada }).where(eq(leadsTable.id, id)).returning();
+
+    if (!lead) return res.status(404).json({ error: "Lead não encontrada" });
+
+    let comercialNome: string | null = null;
+    if (lead.comercialId) {
+      const [com] = await db.select({ nome: comerciaisTable.nome }).from(comerciaisTable).where(eq(comerciaisTable.id, lead.comercialId));
+      comercialNome = com?.nome ?? null;
+    }
+
+    res.json({ ...lead, comercialNome, diasSemContacto: calcDiasSemContacto(lead) });
   } catch (err: unknown) {
     if (err instanceof Error && err.name === "ZodError") {
       res.status(400).json({ error: "Dados inválidos" });
@@ -169,10 +161,7 @@ router.delete("/leads/:id", async (req, res) => {
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "ID inválido" });
 
-    const [deleted] = await db
-      .delete(leadsTable)
-      .where(eq(leadsTable.id, id))
-      .returning({ id: leadsTable.id });
+    const [deleted] = await db.delete(leadsTable).where(eq(leadsTable.id, id)).returning({ id: leadsTable.id });
 
     if (!deleted) return res.status(404).json({ error: "Lead não encontrada" });
 
@@ -185,7 +174,8 @@ router.delete("/leads/:id", async (req, res) => {
 
 router.get("/dashboard/stats", async (req, res) => {
   try {
-    const allLeads = await db.select().from(leadsTable);
+    // Only count non-archived leads
+    const allLeads = await db.select().from(leadsTable).where(eq(leadsTable.arquivada, false));
     const now = new Date();
 
     const stats = {

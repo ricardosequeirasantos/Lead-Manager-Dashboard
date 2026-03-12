@@ -17,6 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  ArquivarLeadInput,
   Comercial,
   CreateComercialInput,
   CreateLeadInput,
@@ -539,6 +540,93 @@ export const useDeleteLead = <
   TContext
 > => {
   return useMutation(getDeleteLeadMutationOptions(options));
+};
+
+/**
+ * @summary Archive or unarchive a lead
+ */
+export const getArquivarLeadUrl = (id: number) => {
+  return `/api/leads/${id}/arquivar`;
+};
+
+export const arquivarLead = async (
+  id: number,
+  arquivarLeadInput: ArquivarLeadInput,
+  options?: RequestInit,
+): Promise<Lead> => {
+  return customFetch<Lead>(getArquivarLeadUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(arquivarLeadInput),
+  });
+};
+
+export const getArquivarLeadMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof arquivarLead>>,
+    TError,
+    { id: number; data: BodyType<ArquivarLeadInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof arquivarLead>>,
+  TError,
+  { id: number; data: BodyType<ArquivarLeadInput> },
+  TContext
+> => {
+  const mutationKey = ["arquivarLead"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof arquivarLead>>,
+    { id: number; data: BodyType<ArquivarLeadInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return arquivarLead(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ArquivarLeadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof arquivarLead>>
+>;
+export type ArquivarLeadMutationBody = BodyType<ArquivarLeadInput>;
+export type ArquivarLeadMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Archive or unarchive a lead
+ */
+export const useArquivarLead = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof arquivarLead>>,
+    TError,
+    { id: number; data: BodyType<ArquivarLeadInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof arquivarLead>>,
+  TError,
+  { id: number; data: BodyType<ArquivarLeadInput> },
+  TContext
+> => {
+  return useMutation(getArquivarLeadMutationOptions(options));
 };
 
 /**

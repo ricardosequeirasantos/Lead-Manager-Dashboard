@@ -10,4 +10,5 @@ import type { ListLeadsStatus } from "./listLeadsStatus";
 export type ListLeadsParams = {
   status?: ListLeadsStatus;
   comercialId?: number;
+  incluirArquivadas?: boolean;
 };

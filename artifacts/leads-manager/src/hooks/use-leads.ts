@@ -6,18 +6,17 @@ import {
   useDeleteLead as useOrvalDeleteLead,
   useGetLead as useOrvalGetLead,
   useGetDashboardStats as useOrvalGetDashboardStats,
+  useArquivarLead as useOrvalArquivarLead,
   getListLeadsQueryKey,
   getGetDashboardStatsQueryKey,
   getGetLeadQueryKey
 } from "@workspace/api-client-react";
 import type { ListLeadsParams } from "@workspace/api-client-react/src/generated/api.schemas";
 
-// Re-exporting query hooks directly as they handle their own caching
 export const useLeads = (params?: ListLeadsParams) => useOrvalListLeads(params);
 export const useLead = (id: number | null) => useOrvalGetLead(id!, { query: { enabled: !!id } });
 export const useDashboardStats = () => useOrvalGetDashboardStats();
 
-// Wrapping mutation hooks to ensure comprehensive cache invalidation
 export function useCreateLead() {
   const queryClient = useQueryClient();
   return useOrvalCreateLead({
@@ -33,6 +32,19 @@ export function useCreateLead() {
 export function useUpdateLead() {
   const queryClient = useQueryClient();
   return useOrvalUpdateLead({
+    mutation: {
+      onSuccess: (_, variables) => {
+        queryClient.invalidateQueries({ queryKey: getListLeadsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetLeadQueryKey(variables.id) });
+        queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });
+      },
+    }
+  });
+}
+
+export function useArquivarLead() {
+  const queryClient = useQueryClient();
+  return useOrvalArquivarLead({
     mutation: {
       onSuccess: (_, variables) => {
         queryClient.invalidateQueries({ queryKey: getListLeadsQueryKey() });

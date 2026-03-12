@@ -27,6 +27,7 @@ export interface Lead {
   empresa?: string | null;
   descricao?: string | null;
   status: LeadStatus;
+  arquivada: boolean;
   dataEntrada: string;
   dataEnvioComercial?: string | null;
   dataUltimoContacto?: string | null;
@@ -81,6 +82,10 @@ export interface UpdateLeadInput {
   dataUltimoContacto?: string | null;
 }
 
+export interface ArquivarLeadInput {
+  arquivada: boolean;
+}
+
 export interface Comercial {
   id: number;
   nome: string;
@@ -110,6 +115,7 @@ export interface ErrorResponse {
 export type ListLeadsParams = {
   status?: ListLeadsStatus;
   comercialId?: number;
+  incluirArquivadas?: boolean;
 };
 
 export type ListLeadsStatus =

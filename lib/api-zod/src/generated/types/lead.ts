@@ -15,6 +15,7 @@ export interface Lead {
   empresa?: string | null;
   descricao?: string | null;
   status: LeadStatus;
+  arquivada: boolean;
   dataEntrada: Date;
   dataEnvioComercial?: Date | null;
   dataUltimoContacto?: Date | null;
