@@ -2,10 +2,11 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { useDashboardStats, useLeads } from "@/hooks/use-leads";
 import { Users, TrendingUp, AlertCircle, Ban, ArrowRight, BarChart3 } from "lucide-react";
 import { getLeadStatusColor, getStatusLabel, formatDate, cn } from "@/lib/utils";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 
 export default function Dashboard() {
+  const [, setLocation] = useLocation();
   const { data: stats, isLoading: statsLoading } = useDashboardStats();
   const { data: recentLeads, isLoading: leadsLoading } = useLeads();
 
@@ -31,7 +32,6 @@ export default function Dashboard() {
     </div>
   );
 
-  // Mock data for the chart to make it look stunning
   const chartData = [
     { name: 'Seg', leads: 4 },
     { name: 'Ter', leads: 7 },
@@ -51,29 +51,29 @@ export default function Dashboard() {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 animate-in fade-in slide-in-from-bottom-6 duration-700">
-        <StatCard 
-          title="Total de Leads" 
-          value={stats?.total || 0} 
-          icon={Users} 
+        <StatCard
+          title="Total de Leads"
+          value={stats?.total || 0}
+          icon={Users}
           colorClass="from-blue-500 to-indigo-500"
           trend="+12%"
         />
-        <StatCard 
-          title="Leads com Potencial" 
-          value={stats?.potencial || 0} 
-          icon={TrendingUp} 
+        <StatCard
+          title="Leads com Potencial"
+          value={stats?.potencial || 0}
+          icon={TrendingUp}
           colorClass="from-emerald-400 to-teal-500"
         />
-        <StatCard 
-          title="Sem Contacto (+5 dias)" 
-          value={stats?.semContacto5Dias || 0} 
-          icon={AlertCircle} 
+        <StatCard
+          title="Sem Contacto (+5 dias)"
+          value={stats?.semContacto5Dias || 0}
+          icon={AlertCircle}
           colorClass="from-red-400 to-rose-500"
         />
-        <StatCard 
-          title="Leads Perdidas" 
-          value={stats?.perdidas || 0} 
-          icon={Ban} 
+        <StatCard
+          title="Leads Perdidas"
+          value={stats?.perdidas || 0}
+          icon={Ban}
           colorClass="from-slate-400 to-gray-500"
         />
       </div>
@@ -84,13 +84,13 @@ export default function Dashboard() {
           <div className="p-6 border-b border-border/50 flex justify-between items-center bg-muted/20 rounded-t-2xl">
             <div>
               <h2 className="text-lg font-display font-semibold text-foreground">Leads Recentes</h2>
-              <p className="text-sm text-muted-foreground">Últimas leads registadas no sistema.</p>
+              <p className="text-sm text-muted-foreground">Clique numa lead para editar.</p>
             </div>
             <Link href="/leads" className="text-sm font-medium text-primary hover:text-primary/80 flex items-center gap-1 transition-colors">
               Ver todas <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
-          
+
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead className="bg-muted/30 text-muted-foreground uppercase text-xs tracking-wider">
@@ -108,10 +108,14 @@ export default function Dashboard() {
                   <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">Nenhuma lead encontrada.</td></tr>
                 ) : (
                   recentLeads?.slice(0, 5).map((lead) => (
-                    <tr key={lead.id} className="hover:bg-muted/30 transition-colors group">
+                    <tr
+                      key={lead.id}
+                      onClick={() => setLocation(`/leads/${lead.id}`)}
+                      className="hover:bg-primary/5 transition-colors cursor-pointer group border-l-4 border-l-transparent hover:border-l-primary"
+                    >
                       <td className="px-6 py-4">
                         <div className="font-medium text-foreground group-hover:text-primary transition-colors">{lead.nome}</div>
-                        <div className="text-xs text-muted-foreground">{lead.empresa || '-'}</div>
+                        <div className="text-xs text-muted-foreground">{lead.empresa || '—'}</div>
                       </td>
                       <td className="px-6 py-4 text-foreground/80">
                         {lead.comercialNome || <span className="text-muted-foreground italic">Não atribuído</span>}
@@ -146,20 +150,20 @@ export default function Dashboard() {
               <BarChart3 className="w-5 h-5" />
             </div>
           </div>
-          
+
           <div className="flex-1 min-h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorLeads" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} dy={10} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} />
-                <Tooltip 
+                <Tooltip
                   contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                   itemStyle={{ color: 'hsl(var(--foreground))', fontWeight: 500 }}
                 />

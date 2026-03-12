@@ -148,6 +148,25 @@ export const CreateComercialBody = zod.object({
 });
 
 /**
+ * @summary Update a sales representative
+ */
+export const UpdateComercialParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateComercialBody = zod.object({
+  nome: zod.string(),
+  email: zod.string(),
+});
+
+export const UpdateComercialResponse = zod.object({
+  id: zod.number(),
+  nome: zod.string(),
+  email: zod.string(),
+  totalLeads: zod.number(),
+});
+
+/**
  * @summary Delete a sales representative
  */
 export const DeleteComercialParams = zod.object({

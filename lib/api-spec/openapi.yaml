@@ -178,6 +178,35 @@ paths:
                 $ref: "#/components/schemas/Comercial"
 
   /comerciais/{id}:
+    put:
+      operationId: updateComercial
+      tags: [comerciais]
+      summary: Update a sales representative
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateComercialInput"
+      responses:
+        "200":
+          description: Comercial updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comercial"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     delete:
       operationId: deleteComercial
       tags: [comerciais]

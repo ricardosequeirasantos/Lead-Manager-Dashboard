@@ -703,6 +703,93 @@ export const useCreateComercial = <
 };
 
 /**
+ * @summary Update a sales representative
+ */
+export const getUpdateComercialUrl = (id: number) => {
+  return `/api/comerciais/${id}`;
+};
+
+export const updateComercial = async (
+  id: number,
+  createComercialInput: CreateComercialInput,
+  options?: RequestInit,
+): Promise<Comercial> => {
+  return customFetch<Comercial>(getUpdateComercialUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createComercialInput),
+  });
+};
+
+export const getUpdateComercialMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateComercial>>,
+    TError,
+    { id: number; data: BodyType<CreateComercialInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateComercial>>,
+  TError,
+  { id: number; data: BodyType<CreateComercialInput> },
+  TContext
+> => {
+  const mutationKey = ["updateComercial"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateComercial>>,
+    { id: number; data: BodyType<CreateComercialInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateComercial(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateComercialMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateComercial>>
+>;
+export type UpdateComercialMutationBody = BodyType<CreateComercialInput>;
+export type UpdateComercialMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Update a sales representative
+ */
+export const useUpdateComercial = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateComercial>>,
+    TError,
+    { id: number; data: BodyType<CreateComercialInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateComercial>>,
+  TError,
+  { id: number; data: BodyType<CreateComercialInput> },
+  TContext
+> => {
+  return useMutation(getUpdateComercialMutationOptions(options));
+};
+
+/**
  * @summary Delete a sales representative
  */
 export const getDeleteComercialUrl = (id: number) => {

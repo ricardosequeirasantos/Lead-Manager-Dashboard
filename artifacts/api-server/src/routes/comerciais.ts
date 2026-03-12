@@ -48,6 +48,40 @@ router.post("/comerciais", async (req, res) => {
   }
 });
 
+router.put("/comerciais/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "ID inválido" });
+
+    const body = CreateComercialBody.parse(req.body);
+    const [updated] = await db
+      .update(comerciaisTable)
+      .set(body)
+      .where(eq(comerciaisTable.id, id))
+      .returning({
+        id: comerciaisTable.id,
+        nome: comerciaisTable.nome,
+        email: comerciaisTable.email,
+      });
+
+    if (!updated) return res.status(404).json({ error: "Comercial não encontrado" });
+
+    const [{ totalLeads }] = await db
+      .select({ totalLeads: count(leadsTable.id) })
+      .from(leadsTable)
+      .where(eq(leadsTable.comercialId, id));
+
+    res.json({ ...updated, totalLeads });
+  } catch (err: unknown) {
+    if (err instanceof Error && err.name === "ZodError") {
+      res.status(400).json({ error: "Dados inválidos" });
+    } else {
+      console.error(err);
+      res.status(500).json({ error: "Erro interno do servidor" });
+    }
+  }
+});
+
 router.delete("/comerciais/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
