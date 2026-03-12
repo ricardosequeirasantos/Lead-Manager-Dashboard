@@ -14,7 +14,7 @@ import type { ListLeadsParams } from "@workspace/api-client-react/src/generated/
 
 // Re-exporting query hooks directly as they handle their own caching
 export const useLeads = (params?: ListLeadsParams) => useOrvalListLeads(params);
-export const useLead = (id: number) => useOrvalGetLead(id);
+export const useLead = (id: number | null) => useOrvalGetLead(id!, { query: { enabled: !!id } });
 export const useDashboardStats = () => useOrvalGetDashboardStats();
 
 // Wrapping mutation hooks to ensure comprehensive cache invalidation
