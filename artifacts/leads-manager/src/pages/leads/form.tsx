@@ -96,11 +96,14 @@ function parseEmailText(text: string): ParsedLead {
       /^nome\s*da\s*empresa/i,
     ],
     setorAtividade: [
-      /setor\s+de\s+atividade/i,                  // "Setor de atividade"
-      /[aá]rea\s+de\s+neg[oó]cio/i,              // "Área de negócio"
-      /ramo\s+de\s+atividade/i,                   // "Ramo de atividade"
-      /qual\s+[ée]\s+(o\s+)?setor/i,             // "Qual é o setor?"
-      /ind[uú]stria\s+ou\s+setor/i,
+      /se[ct]or\s+d[ae]\s+a[ct]ividade/i,        // "Setor de/da atividade" / "Sector de/da actividade"
+      /se[ct]or\s+de\s+neg[oó]cio/i,             // "Setor de negócio"
+      /[aá]rea\s+d[ae]\s+neg[oó]cio/i,           // "Área de/da negócio"
+      /[aá]rea\s+d[ae]\s+a[ct]ividade/i,         // "Área de/da atividade"
+      /ramo\s+d[ae]\s+a[ct]ividade/i,             // "Ramo de/da atividade"
+      /qual\s+[ée]\s+(o\s+)?se[ct]or/i,          // "Qual é o setor?"
+      /ind[uú]stria\s+(ou\s+)?se[ct]or/i,
+      /^se[ct]or$/i,                               // Só a palavra "Setor" como label
     ],
     gamaMax: [
       /gama\s*m[aá]xima?/i,                       // "Gama máxima" / "Gama max"
@@ -131,7 +134,7 @@ function parseEmailText(text: string): ParsedLead {
       /^(?:empresa|company|organiza[cç][aã]o|entidade|neg[oó]cio)[:\s*]+(.+)/i,
     ],
     setorAtividade: [
-      /^(?:setor\s*(?:de\s*)?atividade|[aá]rea\s*de\s*neg[oó]cio|ramo|setor|ind[uú]stria)[:\s*]+(.+)/i,
+      /^(?:se[ct]or\s*(?:d[ae]\s*)?a[ct]ividade|se[ct]or\s*(?:de\s*)?neg[oó]cio|[aá]rea\s*d[ae]\s*neg[oó]cio|[aá]rea\s*d[ae]\s*a[ct]ividade|ramo\s*d[ae]\s*a[ct]ividade|se[ct]or|ind[uú]stria)[:\s*]+(.+)/i,
     ],
     gamaMax: [
       /^(?:gama\s*m[aá]x(?:ima)?|or[cç]amento\s*m[aá]ximo|investimento\s*m[aá]ximo|valor\s*m[aá]ximo|budget)[:\s*]+(.+)/i,
