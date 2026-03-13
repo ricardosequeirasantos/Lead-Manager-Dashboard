@@ -38,6 +38,7 @@ const leadSchema = z.object({
   empresa: z.string().optional().nullable(),
   nif: z.string().optional().nullable(),
   gamaMax: z.string().optional().nullable(),
+  setorAtividade: z.string().optional().nullable(),
   descricao: z.string().optional().nullable(),
   status: z.enum(["nova", "atribuida", "contactada", "potencial", "convertida", "perdida"]).default("nova"),
   origem: z.preprocess(
@@ -63,6 +64,7 @@ interface ParsedLead {
   email?: string;
   telefone?: string;
   empresa?: string;
+  setorAtividade?: string;
   gamaMax?: string;
   descricao?: string;
 }
@@ -93,6 +95,13 @@ function parseEmailText(text: string): ParsedLead {
       /qual\s+[ée]\s+(a\s+)?sua\s+empresa/i,     // "Qual é a sua empresa?" (NOT setor de atividade)
       /^nome\s*da\s*empresa/i,
     ],
+    setorAtividade: [
+      /setor\s+de\s+atividade/i,                  // "Setor de atividade"
+      /[aá]rea\s+de\s+neg[oó]cio/i,              // "Área de negócio"
+      /ramo\s+de\s+atividade/i,                   // "Ramo de atividade"
+      /qual\s+[ée]\s+(o\s+)?setor/i,             // "Qual é o setor?"
+      /ind[uú]stria\s+ou\s+setor/i,
+    ],
     gamaMax: [
       /gama\s*m[aá]xima?/i,                       // "Gama máxima" / "Gama max"
       /or[cç]amento\s*m[aá]ximo/i,                // "Orçamento máximo"
@@ -120,6 +129,9 @@ function parseEmailText(text: string): ParsedLead {
     ],
     empresa: [
       /^(?:empresa|company|organiza[cç][aã]o|entidade|neg[oó]cio)[:\s*]+(.+)/i,
+    ],
+    setorAtividade: [
+      /^(?:setor\s*(?:de\s*)?atividade|[aá]rea\s*de\s*neg[oó]cio|ramo|setor|ind[uú]stria)[:\s*]+(.+)/i,
     ],
     gamaMax: [
       /^(?:gama\s*m[aá]x(?:ima)?|or[cç]amento\s*m[aá]ximo|investimento\s*m[aá]ximo|valor\s*m[aá]ximo|budget)[:\s*]+(.+)/i,
@@ -212,15 +224,28 @@ function parseEmailText(text: string): ParsedLead {
   return result;
 }
 
+function calcPotencial(gamaMax: string | null | undefined): "elevado" | "fraco" | null {
+  if (!gamaMax) return null;
+  const raw = gamaMax.replace(/[€\s.]/g, "").replace(",", ".");
+  const n = parseFloat(raw);
+  if (isNaN(n)) return null;
+  return n >= 10000 ? "elevado" : "fraco";
+}
+
 function buildMailtoLink(lead: {
   nome: string;
   email: string;
   telefone?: string | null;
   empresa?: string | null;
+  setorAtividade?: string | null;
+  gamaMax?: string | null;
   descricao?: string | null;
   dataEntrada?: string | null;
   dataEnvioComercial?: string | null;
 }, comercialEmail: string, comercialNome: string): string {
+  const potencial = calcPotencial(lead.gamaMax);
+  const potencialLabel = potencial === "elevado" ? "Elevado ✅" : potencial === "fraco" ? "Fraco ⚠️" : null;
+
   const subject = encodeURIComponent(`Lead: ${lead.nome}${lead.empresa ? ` — ${lead.empresa}` : ""}`);
   const body = encodeURIComponent(
     `Olá ${comercialNome},\n\nFoi-te atribuída uma nova lead. Segue o resumo:\n\n` +
@@ -229,6 +254,9 @@ function buildMailtoLink(lead: {
     `📧 Email: ${lead.email}\n` +
     (lead.telefone ? `📞 Telefone: ${lead.telefone}\n` : "") +
     (lead.empresa ? `🏢 Empresa: ${lead.empresa}\n` : "") +
+    (lead.setorAtividade ? `🏭 Setor de Atividade: ${lead.setorAtividade}\n` : "") +
+    (lead.gamaMax ? `💶 Gama Máxima: ${lead.gamaMax}\n` : "") +
+    (potencialLabel ? `📊 Potencial: ${potencialLabel}\n` : "") +
     `📅 Data de Entrada: ${formatDate(lead.dataEntrada)}\n` +
     (lead.dataEnvioComercial ? `📤 Enviada em: ${formatDate(lead.dataEnvioComercial)}\n` : "") +
     (lead.descricao ? `\n📝 Notas:\n${lead.descricao}\n` : "") +
@@ -340,6 +368,7 @@ export default function LeadForm() {
       empresa: "",
       nif: "",
       gamaMax: "",
+      setorAtividade: "",
       descricao: "",
       status: "nova",
       origem: null,
@@ -358,6 +387,7 @@ export default function LeadForm() {
         empresa: leadData.empresa || "",
         nif: (leadData as any).nif || "",
         gamaMax: (leadData as any).gamaMax || "",
+        setorAtividade: (leadData as any).setorAtividade || "",
         descricao: leadData.descricao || "",
         status: leadData.status,
         origem: (leadData.origem as any) || null,
@@ -396,6 +426,7 @@ export default function LeadForm() {
     if (parsedPreview.email) form.setValue("email", parsedPreview.email);
     if (parsedPreview.telefone) form.setValue("telefone", parsedPreview.telefone);
     if (parsedPreview.empresa) form.setValue("empresa", parsedPreview.empresa);
+    if (parsedPreview.setorAtividade) form.setValue("setorAtividade", parsedPreview.setorAtividade);
     if (parsedPreview.gamaMax) form.setValue("gamaMax", parsedPreview.gamaMax);
     if (parsedPreview.descricao) form.setValue("descricao", parsedPreview.descricao);
     // Auto-set origem to typeform when importing from email
@@ -415,6 +446,7 @@ export default function LeadForm() {
         origem: data.origem || null,
         nif: data.nif || null,
         gamaMax: data.gamaMax || null,
+        setorAtividade: data.setorAtividade || null,
         dataEnvioComercial: data.dataEnvioComercial
           ? new Date(data.dataEnvioComercial).toISOString()
           : null,
@@ -556,6 +588,14 @@ export default function LeadForm() {
 
               <NifField nifValue={watchedNif} empresaValue={watchedEmpresa} form={form} />
 
+              <InputWrapper label="Setor de Atividade" error={form.formState.errors.setorAtividade} icon={Building2}>
+                <input
+                  {...form.register("setorAtividade")}
+                  className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
+                  placeholder="Ex: Tecnologia, Construção, Saúde..."
+                />
+              </InputWrapper>
+
               <div className="space-y-1">
                 <label className="text-sm font-semibold text-foreground/80 flex items-center gap-1.5">
                   <Euro className="w-4 h-4 text-muted-foreground" /> Gama Máxima
@@ -696,6 +736,8 @@ export default function LeadForm() {
                       email: form.watch("email"),
                       telefone: form.watch("telefone"),
                       empresa: form.watch("empresa"),
+                      setorAtividade: form.watch("setorAtividade"),
+                      gamaMax: watchedGamaMax,
                       descricao: form.watch("descricao"),
                       dataEntrada: leadData?.dataEntrada as string | undefined,
                       dataEnvioComercial: form.watch("dataEnvioComercial"),
@@ -825,6 +867,12 @@ export default function LeadForm() {
                         <div className="flex gap-2">
                           <span className="font-semibold text-muted-foreground w-24 shrink-0">Empresa:</span>
                           <span className="text-foreground">{parsedPreview.empresa}</span>
+                        </div>
+                      )}
+                      {parsedPreview.setorAtividade && (
+                        <div className="flex gap-2">
+                          <span className="font-semibold text-muted-foreground w-24 shrink-0">Setor:</span>
+                          <span className="text-foreground">{parsedPreview.setorAtividade}</span>
                         </div>
                       )}
                       {parsedPreview.gamaMax && (

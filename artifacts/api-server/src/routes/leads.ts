@@ -26,6 +26,7 @@ const leadSelect = {
   empresa: leadsTable.empresa,
   nif: leadsTable.nif,
   gamaMax: leadsTable.gamaMax,
+  setorAtividade: leadsTable.setorAtividade,
   descricao: leadsTable.descricao,
   status: leadsTable.status,
   origem: leadsTable.origem,

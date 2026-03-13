@@ -23,6 +23,7 @@ export const leadsTable = pgTable("leads", {
   dataUltimoContacto: timestamp("data_ultimo_contacto"),
   nif: text("nif"),
   gamaMax: text("gama_max"),
+  setorAtividade: text("setor_atividade"),
   comercialId: integer("comercial_id").references(() => comerciaisTable.id),
   arquivada: boolean("arquivada").notNull().default(false),
 });

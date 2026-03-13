@@ -15,6 +15,7 @@ export interface CreateLeadInput {
   empresa?: string | null;
   nif?: string | null;
   gamaMax?: string | null;
+  setorAtividade?: string | null;
   descricao?: string | null;
   status?: CreateLeadInputStatus;
   origem?: CreateLeadInputOrigem;

@@ -15,6 +15,7 @@ export interface UpdateLeadInput {
   empresa?: string | null;
   nif?: string | null;
   gamaMax?: string | null;
+  setorAtividade?: string | null;
   descricao?: string | null;
   status?: UpdateLeadInputStatus;
   origem?: UpdateLeadInputOrigem;

@@ -36,6 +36,7 @@ export interface Lead {
   empresa?: string | null;
   nif?: string | null;
   gamaMax?: string | null;
+  setorAtividade?: string | null;
   descricao?: string | null;
   status: LeadStatus;
   origem?: LeadOrigem;
@@ -77,6 +78,7 @@ export interface CreateLeadInput {
   empresa?: string | null;
   nif?: string | null;
   gamaMax?: string | null;
+  setorAtividade?: string | null;
   descricao?: string | null;
   status?: CreateLeadInputStatus;
   origem?: CreateLeadInputOrigem;
@@ -114,6 +116,7 @@ export interface UpdateLeadInput {
   empresa?: string | null;
   nif?: string | null;
   gamaMax?: string | null;
+  setorAtividade?: string | null;
   descricao?: string | null;
   status?: UpdateLeadInputStatus;
   origem?: UpdateLeadInputOrigem;

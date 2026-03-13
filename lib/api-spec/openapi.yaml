@@ -321,6 +321,9 @@ components:
         gamaMax:
           type: string
           nullable: true
+        setorAtividade:
+          type: string
+          nullable: true
         descricao:
           type: string
           nullable: true
@@ -380,6 +383,9 @@ components:
         gamaMax:
           type: string
           nullable: true
+        setorAtividade:
+          type: string
+          nullable: true
         descricao:
           type: string
           nullable: true
@@ -423,6 +429,9 @@ components:
           type: string
           nullable: true
         gamaMax:
+          type: string
+          nullable: true
+        setorAtividade:
           type: string
           nullable: true
         descricao:
