@@ -127,7 +127,8 @@ export default function LeadsList() {
             <thead className="bg-muted/30 text-muted-foreground uppercase text-xs tracking-wider">
               <tr>
                 <th className="px-6 py-4 font-medium">Contacto</th>
-                <th className="px-6 py-4 font-medium">Empresa</th>
+                <th className="px-6 py-4 font-medium">Empresa / Setor</th>
+                <th className="px-6 py-4 font-medium">Potencial</th>
                 <th className="px-6 py-4 font-medium">Estado</th>
                 <th className="px-6 py-4 font-medium">Comercial</th>
                 <th className="px-6 py-4 font-medium">Entrada</th>
@@ -138,14 +139,14 @@ export default function LeadsList() {
             <tbody className="divide-y divide-border/50">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="p-12 text-center text-muted-foreground">
+                  <td colSpan={8} className="p-12 text-center text-muted-foreground">
                     <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
                     A carregar dados...
                   </td>
                 </tr>
               ) : leadsVisiveis?.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-12 text-center">
+                  <td colSpan={8} className="p-12 text-center">
                     <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-4">
                       <Search className="w-8 h-8 text-muted-foreground" />
                     </div>
@@ -179,7 +180,34 @@ export default function LeadsList() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-foreground/80 font-medium">{lead.empresa || "—"}</td>
+                    <td className="px-6 py-4">
+                      <div className="font-medium text-foreground/80">{lead.empresa || "—"}</div>
+                      {(lead as any).setorAtividade && (
+                        <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
+                          <span className="text-base leading-none">🏭</span>
+                          {(lead as any).setorAtividade}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4">
+                      {(() => {
+                        const raw = ((lead as any).gamaMax || "").replace(/[€\s.]/g, "").replace(",", ".");
+                        const n = parseFloat(raw);
+                        if (isNaN(n)) return <span className="text-muted-foreground">—</span>;
+                        return n >= 10000 ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                            ✅ Elevado
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">
+                            ⚠️ Fraco
+                          </span>
+                        );
+                      })()}
+                      {(lead as any).gamaMax && (
+                        <div className="text-xs text-muted-foreground mt-0.5">{(lead as any).gamaMax}</div>
+                      )}
+                    </td>
                     <td className="px-6 py-4">
                       <span
                         className={cn(
