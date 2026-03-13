@@ -48,6 +48,17 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 - `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
 - `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
 
+## Authentication
+
+JWT-based auth with httpOnly cookies (`auth_token`, 7-day expiry).
+
+- Admin: `ricardo.sequeira@anturio.com` — seeded on startup from `ADMIN_PASSWORD` env var (default: `anturio2024`)
+- Viewers: created by admin in `/utilizadores` page — read-only access
+- Env vars: `JWT_SECRET` (auto-generated), `ADMIN_PASSWORD`
+- Backend: `artifacts/api-server/src/middleware/auth.ts`, `artifacts/api-server/src/routes/auth.ts`
+- Frontend: `artifacts/leads-manager/src/contexts/auth-context.tsx`, `artifacts/leads-manager/src/pages/login.tsx`
+- DB table: `users` (id, email, password_hash, role, nome, criado_em)
+
 ## Packages
 
 ### `artifacts/api-server` (`@workspace/api-server`)

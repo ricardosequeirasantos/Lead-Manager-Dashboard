@@ -1,7 +1,8 @@
 import { ReactNode, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Users, UserCircle, Bell, Search, Menu, X, Plus, Archive } from "lucide-react";
+import { LayoutDashboard, Users, UserCircle, Bell, Search, Menu, X, Plus, Archive, ShieldCheck, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/auth-context";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -10,13 +11,19 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, isAdmin, logout } = useAuth();
 
   const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
     { href: "/leads", label: "Gestão de Leads", icon: Users },
     { href: "/comerciais", label: "Comerciais", icon: UserCircle },
     { href: "/arquivadas", label: "Leads Arquivadas", icon: Archive },
+    ...(isAdmin ? [{ href: "/utilizadores", label: "Utilizadores", icon: ShieldCheck }] : []),
   ];
+
+  const initials = user?.nome
+    ? user.nome.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()
+    : user?.email.slice(0, 2).toUpperCase() ?? "?";
 
   const SidebarContent = () => (
     <>
@@ -54,27 +61,40 @@ export function AppLayout({ children }: AppLayoutProps) {
           );
         })}
 
-        <div className="pt-4 mt-4 border-t border-sidebar-border/50">
-          <Link
-            href="/leads/nova"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 bg-primary/10 text-primary hover:bg-primary/20 font-semibold"
-          >
-            <Plus className="w-5 h-5" />
-            Nova Lead
-          </Link>
-        </div>
+        {isAdmin && (
+          <div className="pt-4 mt-4 border-t border-sidebar-border/50">
+            <Link
+              href="/leads/nova"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 bg-primary/10 text-primary hover:bg-primary/20 font-semibold"
+            >
+              <Plus className="w-5 h-5" />
+              Nova Lead
+            </Link>
+          </div>
+        )}
       </nav>
 
       <div className="p-4 border-t border-sidebar-border/50">
-        <div className="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-sidebar-accent transition-colors cursor-pointer">
-          <div className="w-9 h-9 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 flex items-center justify-center text-white font-bold shadow-sm">
-            AM
+        <div className="flex items-center gap-3 px-3 py-2 rounded-xl">
+          <div className="w-9 h-9 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 flex items-center justify-center text-white font-bold shadow-sm shrink-0">
+            {initials}
           </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-medium text-sidebar-foreground">Admin</span>
-            <span className="text-xs text-sidebar-foreground/50">admin@nexus.pt</span>
+          <div className="flex flex-col flex-1 min-w-0">
+            <span className="text-sm font-medium text-sidebar-foreground truncate">
+              {user?.nome || user?.email}
+            </span>
+            <span className="text-xs text-sidebar-foreground/50">
+              {isAdmin ? "Administrador" : "Consulta"}
+            </span>
           </div>
+          <button
+            onClick={logout}
+            title="Terminar sessão"
+            className="p-1.5 rounded-lg hover:bg-sidebar-accent text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </>
@@ -158,13 +178,15 @@ export function AppLayout({ children }: AppLayoutProps) {
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <Link
-              href="/leads/nova"
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors shadow-sm"
-            >
-              <Plus className="w-4 h-4" />
-              Nova Lead
-            </Link>
+            {isAdmin && (
+              <Link
+                href="/leads/nova"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors shadow-sm"
+              >
+                <Plus className="w-4 h-4" />
+                Nova Lead
+              </Link>
+            )}
             <button className="relative p-2 text-muted-foreground hover:bg-muted rounded-full transition-colors">
               <Bell className="w-5 h-5" />
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full border-2 border-background"></span>

@@ -8,6 +8,7 @@ import {
   ListLeadsQueryParams,
   ArquivarLeadBody,
 } from "@workspace/api-zod";
+import { requireAdmin } from "../middleware/auth";
 
 const router: IRouter = Router();
 
@@ -78,7 +79,7 @@ function coerceDates(body: Record<string, unknown>) {
   return result;
 }
 
-router.post("/leads", async (req, res) => {
+router.post("/leads", requireAdmin, async (req, res) => {
   try {
     const body = CreateLeadBody.parse(coerceDates(req.body));
     const [lead] = await db.insert(leadsTable).values(body).returning();
@@ -113,7 +114,7 @@ router.get("/leads/:id", async (req, res) => {
   }
 });
 
-router.put("/leads/:id", async (req, res) => {
+router.put("/leads/:id", requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "ID inválido" });
@@ -138,7 +139,7 @@ router.put("/leads/:id", async (req, res) => {
   }
 });
 
-router.patch("/leads/:id/arquivar", async (req, res) => {
+router.patch("/leads/:id/arquivar", requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "ID inválido" });
@@ -163,7 +164,7 @@ router.patch("/leads/:id/arquivar", async (req, res) => {
   }
 });
 
-router.delete("/leads/:id", async (req, res) => {
+router.delete("/leads/:id", requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "ID inválido" });

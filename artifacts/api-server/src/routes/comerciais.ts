@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { comerciaisTable, leadsTable } from "@workspace/db/schema";
 import { eq, count } from "drizzle-orm";
 import { CreateComercialBody } from "@workspace/api-zod";
+import { requireAdmin } from "../middleware/auth";
 
 const router: IRouter = Router();
 
@@ -26,7 +27,7 @@ router.get("/comerciais", async (_req, res) => {
   }
 });
 
-router.post("/comerciais", async (req, res) => {
+router.post("/comerciais", requireAdmin, async (req, res) => {
   try {
     const body = CreateComercialBody.parse(req.body);
     const [comercial] = await db
@@ -48,7 +49,7 @@ router.post("/comerciais", async (req, res) => {
   }
 });
 
-router.put("/comerciais/:id", async (req, res) => {
+router.put("/comerciais/:id", requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "ID inválido" });
@@ -82,7 +83,7 @@ router.put("/comerciais/:id", async (req, res) => {
   }
 });
 
-router.delete("/comerciais/:id", async (req, res) => {
+router.delete("/comerciais/:id", requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "ID inválido" });

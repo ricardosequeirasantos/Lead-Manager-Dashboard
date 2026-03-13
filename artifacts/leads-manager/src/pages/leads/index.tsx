@@ -6,12 +6,14 @@ import { Link, useLocation } from "wouter";
 import { Plus, Search, Filter, Edit2, Trash2, Mail, Phone, Archive, ArchiveRestore, Eye } from "lucide-react";
 import { getLeadStatusColor, getStatusLabel, formatDate, cn } from "@/lib/utils";
 import type { ListLeadsParams } from "@workspace/api-client-react/src/generated/api.schemas";
+import { useAuth } from "@/contexts/auth-context";
 
 export default function LeadsList() {
   const [, setLocation] = useLocation();
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
   const [comercialFilter, setComercialFilter] = useState<number | undefined>(undefined);
   const [mostrarArquivadas, setMostrarArquivadas] = useState(false);
+  const { isAdmin } = useAuth();
 
   const params: ListLeadsParams = {
     status: statusFilter as any,
@@ -218,8 +220,8 @@ export default function LeadsList() {
                         >
                           <Edit2 className="w-4 h-4" />
                         </Link>
-                        {/* Archive / Restore button — for perdidas or already archived */}
-                        {(lead.status === "perdida" || lead.arquivada) && (
+                        {/* Archive / Restore button — admin only */}
+                        {isAdmin && (lead.status === "perdida" || lead.arquivada) && (
                           <button
                             onClick={(e) => handleArquivar(e, lead.id, lead.arquivada)}
                             className={cn(
@@ -234,6 +236,7 @@ export default function LeadsList() {
                             {lead.arquivada ? <ArchiveRestore className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
                           </button>
                         )}
+                        {isAdmin && (
                         <button
                           onClick={(e) => handleDelete(e, lead.id)}
                           className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950 rounded-lg transition-colors"
@@ -242,6 +245,7 @@ export default function LeadsList() {
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -6,8 +6,9 @@ import { useRoute, useLocation, Link } from "wouter";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, Save, Building2, User, Mail, Phone, Clock, FileText, ClipboardPaste, X, Wand2, CheckCircle, Send, Archive, ArchiveRestore, ExternalLink, ShieldCheck, ShieldX, Euro, TrendingUp, TrendingDown } from "lucide-react";
+import { ArrowLeft, Save, Building2, User, Mail, Phone, Clock, FileText, ClipboardPaste, X, Wand2, CheckCircle, Send, Archive, ArchiveRestore, ExternalLink, ShieldCheck, ShieldX, Euro, TrendingUp, TrendingDown, Eye } from "lucide-react";
 import { cn, formatDate } from "@/lib/utils";
+import { useAuth } from "@/contexts/auth-context";
 
 // Portuguese NIF validation
 function validateNIF(nif: string): boolean {
@@ -350,6 +351,8 @@ export default function LeadForm() {
   const [match, params] = useRoute("/leads/:id");
   const isEdit = match && params?.id !== "nova";
   const leadId = isEdit ? Number(params?.id) : null;
+  const { isAdmin } = useAuth();
+  const readOnly = !isAdmin;
 
   const [showImportModal, setShowImportModal] = useState(false);
   const [emailText, setEmailText] = useState("");
@@ -506,13 +509,13 @@ export default function LeadForm() {
             </Link>
             <div>
               <h1 className="text-3xl font-display font-bold text-foreground">
-                {isEdit ? "Editar Lead" : "Nova Lead"}
+                {isEdit ? (readOnly ? "Detalhes da Lead" : "Editar Lead") : "Nova Lead"}
               </h1>
               <p className="text-muted-foreground">Preencha os detalhes do contacto comercial.</p>
             </div>
           </div>
 
-          {!isEdit && (
+          {!isEdit && !readOnly && (
             <button
               type="button"
               onClick={() => setShowImportModal(true)}
@@ -523,6 +526,13 @@ export default function LeadForm() {
             </button>
           )}
         </div>
+
+        {readOnly && (
+          <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-400 mb-4 text-sm font-medium">
+            <Eye className="w-4 h-4 shrink-0" />
+            Modo de consulta — não tem permissão para editar.
+          </div>
+        )}
 
         <form
           onSubmit={form.handleSubmit(onSubmit)}
@@ -708,7 +718,7 @@ export default function LeadForm() {
           <div className="flex items-center justify-between gap-4 pt-4">
             <div className="flex items-center gap-3">
               {/* Archive / Restore button — shown when editing a perdida or already archived lead */}
-              {isEdit && (leadData?.status === "perdida" || leadData?.arquivada) && (
+              {isEdit && !readOnly && (leadData?.status === "perdida" || leadData?.arquivada) && (
                 <button
                   type="button"
                   onClick={handleArquivar}
@@ -765,8 +775,9 @@ export default function LeadForm() {
               href="/leads"
               className="px-6 py-3 rounded-xl font-medium text-foreground hover:bg-muted transition-colors"
             >
-              Cancelar
+              {readOnly ? "Voltar" : "Cancelar"}
             </Link>
+            {!readOnly && (
             <button
               type="submit"
               disabled={isPending}
@@ -784,6 +795,7 @@ export default function LeadForm() {
               )}
               {isEdit ? "Guardar Alterações" : "Criar Lead"}
             </button>
+            )}
           </div>
           </div>
         </form>
