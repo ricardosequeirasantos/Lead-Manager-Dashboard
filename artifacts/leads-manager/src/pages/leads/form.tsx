@@ -39,28 +39,76 @@ function parseEmailText(text: string): ParsedLead {
   const emailRegex = /\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/;
   const phoneRegex = /(\+?[\d\s\-().]{7,20})/;
 
-  const fieldPatterns: Record<keyof ParsedLead, RegExp[]> = {
+  // Typeform question-label patterns: match the question line, value is the next line
+  const typeformPatterns: Record<keyof ParsedLead, RegExp[]> = {
     nome: [
-      /^(?:nome|name|nome completo|full name|contacto|contact)[:\s*]+(.+)/i,
-      /^(?:primeiro nome|first name)[:\s*]+(.+)/i,
+      /qual\s+[ée]?\s*(o\s+)?seu\s+nome/i,       // "Qual o seu nome?" / "Qual é o seu nome?"
+      /^nome\s*completo/i,
+    ],
+    email: [
+      /qual\s+[ée]?\s*(o\s+)?seu\s+e-?mail/i,    // "Qual o seu e-mail?"
+      /endere[cç]o\s*de\s*e-?mail/i,
+    ],
+    telefone: [
+      /qual\s+[ée]?\s*(o\s+)?seu\s+contacto/i,   // "Qual o seu contacto?"
+      /n[uú]mero\s*de\s*(telefone|telem[oó]vel)/i,
+      /^telefone$|^telem[oó]vel$/i,
+    ],
+    empresa: [
+      /qual\s+[ée]\s+(a\s+)?sua\s+empresa/i,     // "Qual é a sua empresa?" (NOT setor de atividade)
+      /^nome\s*da\s*empresa/i,
+    ],
+    descricao: [
+      /funcionalidades.*software/i,               // "Funcionalidades que o software deverá contemplar?"
+      /que\s+software|qual.*software\s+pretende/i,
+      /^mensagem$|^observa[cç][aã]o$|^descri[cç][aã]o$/i,
+    ],
+  };
+
+  // Inline patterns: "campo: valor" on the same line
+  const inlinePatterns: Record<keyof ParsedLead, RegExp[]> = {
+    nome: [
+      /^(?:nome|name|nome completo|full name)[:\s*]+(.+)/i,
     ],
     email: [
       /^(?:email|e-mail|correio)[:\s*]+(.+)/i,
     ],
     telefone: [
-      /^(?:telefone|telef|tel|phone|telemóvel|mobile|cel|celular|contacto telefónico)[:\s*]+(.+)/i,
+      /^(?:telefone|telef|tel|phone|telem[oó]vel|mobile|cel|celular|contacto)[:\s*]+(.+)/i,
     ],
     empresa: [
-      /^(?:empresa|company|organização|organization|entidade|negócio|business)[:\s*]+(.+)/i,
+      /^(?:empresa|company|organiza[cç][aã]o|entidade|neg[oó]cio)[:\s*]+(.+)/i,
     ],
     descricao: [
-      /^(?:mensagem|message|notas|notes|observações|observations|descrição|description|assunto|subject|comentário|comment|interesse|interest|pedido|request)[:\s*]+(.+)/i,
+      /^(?:mensagem|message|notas|descri[cç][aã]o|assunto|interesse|pedido)[:\s*]+(.+)/i,
     ],
   };
 
   const usedLines = new Set<number>();
 
-  for (const [field, patterns] of Object.entries(fieldPatterns) as [keyof ParsedLead, RegExp[]][]) {
+  // Pass 1: Typeform Q&A format (question on line i, answer on line i+1)
+  for (const [field, patterns] of Object.entries(typeformPatterns) as [keyof ParsedLead, RegExp[]][]) {
+    if (result[field]) continue;
+    for (let i = 0; i < lines.length - 1; i++) {
+      if (usedLines.has(i)) continue;
+      for (const pattern of patterns) {
+        if (pattern.test(lines[i])) {
+          const answer = lines[i + 1]?.trim();
+          if (answer && !usedLines.has(i + 1)) {
+            result[field] = answer;
+            usedLines.add(i);
+            usedLines.add(i + 1);
+            break;
+          }
+        }
+      }
+      if (result[field]) break;
+    }
+  }
+
+  // Pass 2: Inline "campo: valor" format
+  for (const [field, patterns] of Object.entries(inlinePatterns) as [keyof ParsedLead, RegExp[]][]) {
+    if (result[field]) continue;
     for (let i = 0; i < lines.length; i++) {
       if (usedLines.has(i)) continue;
       for (const pattern of patterns) {
