@@ -216,46 +216,9 @@ function buildMailtoLink(lead: {
   return `mailto:${comercialEmail}?subject=${subject}&body=${body}`;
 }
 
-function EmpresaField({ form }: { form: ReturnType<typeof useForm<LeadFormValues>> }) {
-  const empresa = useWatch({ control: form.control, name: "empresa" }) || "";
-  const nif = useWatch({ control: form.control, name: "nif" }) || "";
-  const raciusUrl = getRaciusUrl(nif || null, empresa || null);
-  const hasEmpresa = empresa.trim().length > 0;
-
-  return (
-    <div className="space-y-1">
-      <label className="text-sm font-semibold text-foreground/80 flex items-center gap-1.5">
-        <Building2 className="w-4 h-4 text-muted-foreground" /> Empresa
-      </label>
-      <div className="flex gap-2">
-        <input
-          {...form.register("empresa")}
-          className="flex-1 px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
-          placeholder="Nome da Empresa Lda."
-        />
-        <a
-          href={raciusUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={hasEmpresa ? `Pesquisar "${empresa}" no Racius` : "Pesquisar no Racius"}
-          className={cn(
-            "flex items-center gap-1.5 px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all whitespace-nowrap",
-            hasEmpresa
-              ? "border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
-              : "border-border/50 text-muted-foreground hover:border-border hover:text-foreground"
-          )}
-        >
-          <ExternalLink className="w-4 h-4" />
-          Racius
-        </a>
-      </div>
-    </div>
-  );
-}
-
-function NifField({ form }: { form: ReturnType<typeof useForm<LeadFormValues>> }) {
-  const nif = useWatch({ control: form.control, name: "nif" }) || "";
-  const empresa = useWatch({ control: form.control, name: "empresa" }) || "";
+function NifField({ nifValue, empresaValue, form }: { nifValue: string; empresaValue: string; form: ReturnType<typeof useForm<LeadFormValues>> }) {
+  const nif = nifValue;
+  const empresa = empresaValue;
   const hasNif = nif.replace(/\s/g, "").length > 0;
   const nifValid = hasNif && validateNIF(nif);
   const nifInvalid = hasNif && !nifValid;
@@ -369,6 +332,9 @@ export default function LeadForm() {
       });
     }
   }, [isEdit, leadData, form]);
+
+  const watchedEmpresa = useWatch({ control: form.control, name: "empresa" }) || "";
+  const watchedNif = useWatch({ control: form.control, name: "nif" }) || "";
 
   const handleEmailParse = () => {
     const parsed = parseEmailText(emailText);
@@ -522,9 +488,35 @@ export default function LeadForm() {
                 />
               </InputWrapper>
 
-              <EmpresaField form={form} />
+              <div className="space-y-1">
+                <label className="text-sm font-semibold text-foreground/80 flex items-center gap-1.5">
+                  <Building2 className="w-4 h-4 text-muted-foreground" /> Empresa
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    {...form.register("empresa")}
+                    className="flex-1 px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
+                    placeholder="Nome da Empresa Lda."
+                  />
+                  <a
+                    href={getRaciusUrl(watchedNif || null, watchedEmpresa || null)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={watchedEmpresa ? `Pesquisar "${watchedEmpresa}" no Racius` : "Pesquisar no Racius"}
+                    className={cn(
+                      "flex items-center gap-1.5 px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all whitespace-nowrap",
+                      watchedEmpresa
+                        ? "border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
+                        : "border-border/50 text-muted-foreground hover:border-border hover:text-foreground"
+                    )}
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    Racius
+                  </a>
+                </div>
+              </div>
 
-              <NifField form={form} />
+              <NifField nifValue={watchedNif} empresaValue={watchedEmpresa} form={form} />
 
               <div className="md:col-span-2 pt-6 pb-4 border-b border-border/50 mb-2 mt-4">
                 <h3 className="text-lg font-display font-semibold text-foreground flex items-center gap-2">
