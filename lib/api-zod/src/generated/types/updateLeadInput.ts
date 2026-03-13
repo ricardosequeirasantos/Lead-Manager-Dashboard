@@ -14,6 +14,7 @@ export interface UpdateLeadInput {
   telefone?: string | null;
   empresa?: string | null;
   nif?: string | null;
+  gamaMax?: string | null;
   descricao?: string | null;
   status?: UpdateLeadInputStatus;
   origem?: UpdateLeadInputOrigem;

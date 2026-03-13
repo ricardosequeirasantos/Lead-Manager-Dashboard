@@ -15,6 +15,7 @@ export interface Lead {
   telefone?: string | null;
   empresa?: string | null;
   nif?: string | null;
+  gamaMax?: string | null;
   descricao?: string | null;
   status: LeadStatus;
   origem?: LeadOrigem;

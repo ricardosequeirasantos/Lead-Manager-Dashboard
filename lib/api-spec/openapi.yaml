@@ -318,6 +318,9 @@ components:
         nif:
           type: string
           nullable: true
+        gamaMax:
+          type: string
+          nullable: true
         descricao:
           type: string
           nullable: true
@@ -374,6 +377,9 @@ components:
         nif:
           type: string
           nullable: true
+        gamaMax:
+          type: string
+          nullable: true
         descricao:
           type: string
           nullable: true
@@ -414,6 +420,9 @@ components:
           type: string
           nullable: true
         nif:
+          type: string
+          nullable: true
+        gamaMax:
           type: string
           nullable: true
         descricao:

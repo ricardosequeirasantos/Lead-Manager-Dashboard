@@ -6,7 +6,7 @@ import { useRoute, useLocation, Link } from "wouter";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, Save, Building2, User, Mail, Phone, Clock, FileText, ClipboardPaste, X, Wand2, CheckCircle, Send, Archive, ArchiveRestore, ExternalLink, ShieldCheck, ShieldX } from "lucide-react";
+import { ArrowLeft, Save, Building2, User, Mail, Phone, Clock, FileText, ClipboardPaste, X, Wand2, CheckCircle, Send, Archive, ArchiveRestore, ExternalLink, ShieldCheck, ShieldX, Euro, TrendingUp, TrendingDown } from "lucide-react";
 import { cn, formatDate } from "@/lib/utils";
 
 // Portuguese NIF validation
@@ -37,6 +37,7 @@ const leadSchema = z.object({
   telefone: z.string().optional().nullable(),
   empresa: z.string().optional().nullable(),
   nif: z.string().optional().nullable(),
+  gamaMax: z.string().optional().nullable(),
   descricao: z.string().optional().nullable(),
   status: z.enum(["nova", "atribuida", "contactada", "potencial", "convertida", "perdida"]).default("nova"),
   origem: z.preprocess(
@@ -62,6 +63,7 @@ interface ParsedLead {
   email?: string;
   telefone?: string;
   empresa?: string;
+  gamaMax?: string;
   descricao?: string;
 }
 
@@ -91,6 +93,13 @@ function parseEmailText(text: string): ParsedLead {
       /qual\s+[ée]\s+(a\s+)?sua\s+empresa/i,     // "Qual é a sua empresa?" (NOT setor de atividade)
       /^nome\s*da\s*empresa/i,
     ],
+    gamaMax: [
+      /gama\s*m[aá]xima?/i,                       // "Gama máxima" / "Gama max"
+      /or[cç]amento\s*m[aá]ximo/i,                // "Orçamento máximo"
+      /investimento\s*m[aá]ximo/i,                // "Investimento máximo"
+      /valor\s*m[aá]ximo/i,                        // "Valor máximo"
+      /budget\s*m[aá]ximo?/i,                      // "Budget máximo"
+    ],
     descricao: [
       /funcionalidades.*software/i,               // "Funcionalidades que o software deverá contemplar?"
       /que\s+software|qual.*software\s+pretende/i,
@@ -111,6 +120,9 @@ function parseEmailText(text: string): ParsedLead {
     ],
     empresa: [
       /^(?:empresa|company|organiza[cç][aã]o|entidade|neg[oó]cio)[:\s*]+(.+)/i,
+    ],
+    gamaMax: [
+      /^(?:gama\s*m[aá]x(?:ima)?|or[cç]amento\s*m[aá]ximo|investimento\s*m[aá]ximo|valor\s*m[aá]ximo|budget)[:\s*]+(.+)/i,
     ],
     descricao: [
       /^(?:mensagem|message|notas|descri[cç][aã]o|assunto|interesse|pedido)[:\s*]+(.+)/i,
@@ -327,6 +339,7 @@ export default function LeadForm() {
       telefone: "",
       empresa: "",
       nif: "",
+      gamaMax: "",
       descricao: "",
       status: "nova",
       origem: null,
@@ -344,6 +357,7 @@ export default function LeadForm() {
         telefone: leadData.telefone || "",
         empresa: leadData.empresa || "",
         nif: (leadData as any).nif || "",
+        gamaMax: (leadData as any).gamaMax || "",
         descricao: leadData.descricao || "",
         status: leadData.status,
         origem: (leadData.origem as any) || null,
@@ -360,6 +374,16 @@ export default function LeadForm() {
 
   const watchedEmpresa = useWatch({ control: form.control, name: "empresa" }) || "";
   const watchedNif = useWatch({ control: form.control, name: "nif" }) || "";
+  const watchedGamaMax = useWatch({ control: form.control, name: "gamaMax" }) || "";
+
+  const gamaMaxNumerico = (() => {
+    const raw = watchedGamaMax.replace(/[€\s.]/g, "").replace(",", ".");
+    const n = parseFloat(raw);
+    return isNaN(n) ? null : n;
+  })();
+  const gamaMaxPotencial = gamaMaxNumerico !== null
+    ? gamaMaxNumerico >= 10000 ? "elevado" : "fraco"
+    : null;
 
   const handleEmailParse = () => {
     const parsed = parseEmailText(emailText);
@@ -372,6 +396,7 @@ export default function LeadForm() {
     if (parsedPreview.email) form.setValue("email", parsedPreview.email);
     if (parsedPreview.telefone) form.setValue("telefone", parsedPreview.telefone);
     if (parsedPreview.empresa) form.setValue("empresa", parsedPreview.empresa);
+    if (parsedPreview.gamaMax) form.setValue("gamaMax", parsedPreview.gamaMax);
     if (parsedPreview.descricao) form.setValue("descricao", parsedPreview.descricao);
     // Auto-set origem to typeform when importing from email
     form.setValue("origem", "typeform");
@@ -389,6 +414,7 @@ export default function LeadForm() {
         descricao: data.descricao || null,
         origem: data.origem || null,
         nif: data.nif || null,
+        gamaMax: data.gamaMax || null,
         dataEnvioComercial: data.dataEnvioComercial
           ? new Date(data.dataEnvioComercial).toISOString()
           : null,
@@ -529,6 +555,27 @@ export default function LeadForm() {
               </div>
 
               <NifField nifValue={watchedNif} empresaValue={watchedEmpresa} form={form} />
+
+              <div className="space-y-1">
+                <label className="text-sm font-semibold text-foreground/80 flex items-center gap-1.5">
+                  <Euro className="w-4 h-4 text-muted-foreground" /> Gama Máxima
+                </label>
+                <input
+                  {...form.register("gamaMax")}
+                  className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
+                  placeholder="Ex: 15000 ou 15k"
+                />
+                {gamaMaxPotencial === "elevado" && (
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-green-600 mt-1">
+                    <TrendingUp className="w-3.5 h-3.5" /> Potencial Elevado (≥ 10 000 €)
+                  </p>
+                )}
+                {gamaMaxPotencial === "fraco" && (
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-orange-500 mt-1">
+                    <TrendingDown className="w-3.5 h-3.5" /> Potencial Fraco (&lt; 10 000 €)
+                  </p>
+                )}
+              </div>
 
               <div className="md:col-span-2 pt-6 pb-4 border-b border-border/50 mb-2 mt-4">
                 <h3 className="text-lg font-display font-semibold text-foreground flex items-center gap-2">
@@ -778,6 +825,12 @@ export default function LeadForm() {
                         <div className="flex gap-2">
                           <span className="font-semibold text-muted-foreground w-24 shrink-0">Empresa:</span>
                           <span className="text-foreground">{parsedPreview.empresa}</span>
+                        </div>
+                      )}
+                      {parsedPreview.gamaMax && (
+                        <div className="flex gap-2">
+                          <span className="font-semibold text-muted-foreground w-24 shrink-0">Gama Máx:</span>
+                          <span className="text-foreground">{parsedPreview.gamaMax}</span>
                         </div>
                       )}
                       {parsedPreview.descricao && (
