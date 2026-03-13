@@ -21,6 +21,7 @@ export const leadsTable = pgTable("leads", {
   dataEntrada: timestamp("data_entrada").defaultNow().notNull(),
   dataEnvioComercial: timestamp("data_envio_comercial"),
   dataUltimoContacto: timestamp("data_ultimo_contacto"),
+  nif: text("nif"),
   comercialId: integer("comercial_id").references(() => comerciaisTable.id),
   arquivada: boolean("arquivada").notNull().default(false),
 });

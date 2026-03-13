@@ -13,6 +13,7 @@ export interface UpdateLeadInput {
   email?: string;
   telefone?: string | null;
   empresa?: string | null;
+  nif?: string | null;
   descricao?: string | null;
   status?: UpdateLeadInputStatus;
   origem?: UpdateLeadInputOrigem;

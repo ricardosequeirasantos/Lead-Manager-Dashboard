@@ -24,6 +24,7 @@ const leadSelect = {
   email: leadsTable.email,
   telefone: leadsTable.telefone,
   empresa: leadsTable.empresa,
+  nif: leadsTable.nif,
   descricao: leadsTable.descricao,
   status: leadsTable.status,
   origem: leadsTable.origem,

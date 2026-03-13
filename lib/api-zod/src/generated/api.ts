@@ -38,6 +38,7 @@ export const ListLeadsResponseItem = zod.object({
   email: zod.string(),
   telefone: zod.string().nullish(),
   empresa: zod.string().nullish(),
+  nif: zod.string().nullish(),
   descricao: zod.string().nullish(),
   status: zod.enum([
     "nova",
@@ -68,6 +69,7 @@ export const CreateLeadBody = zod.object({
   email: zod.string(),
   telefone: zod.string().nullish(),
   empresa: zod.string().nullish(),
+  nif: zod.string().nullish(),
   descricao: zod.string().nullish(),
   status: zod
     .enum([
@@ -98,6 +100,7 @@ export const GetLeadResponse = zod.object({
   email: zod.string(),
   telefone: zod.string().nullish(),
   empresa: zod.string().nullish(),
+  nif: zod.string().nullish(),
   descricao: zod.string().nullish(),
   status: zod.enum([
     "nova",
@@ -129,6 +132,7 @@ export const UpdateLeadBody = zod.object({
   email: zod.string().optional(),
   telefone: zod.string().nullish(),
   empresa: zod.string().nullish(),
+  nif: zod.string().nullish(),
   descricao: zod.string().nullish(),
   status: zod
     .enum([
@@ -152,6 +156,7 @@ export const UpdateLeadResponse = zod.object({
   email: zod.string(),
   telefone: zod.string().nullish(),
   empresa: zod.string().nullish(),
+  nif: zod.string().nullish(),
   descricao: zod.string().nullish(),
   status: zod.enum([
     "nova",
@@ -195,6 +200,7 @@ export const ArquivarLeadResponse = zod.object({
   email: zod.string(),
   telefone: zod.string().nullish(),
   empresa: zod.string().nullish(),
+  nif: zod.string().nullish(),
   descricao: zod.string().nullish(),
   status: zod.enum([
     "nova",

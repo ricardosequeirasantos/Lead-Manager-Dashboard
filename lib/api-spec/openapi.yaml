@@ -315,6 +315,9 @@ components:
         empresa:
           type: string
           nullable: true
+        nif:
+          type: string
+          nullable: true
         descricao:
           type: string
           nullable: true
@@ -368,6 +371,9 @@ components:
         empresa:
           type: string
           nullable: true
+        nif:
+          type: string
+          nullable: true
         descricao:
           type: string
           nullable: true
@@ -405,6 +411,9 @@ components:
           type: string
           nullable: true
         empresa:
+          type: string
+          nullable: true
+        nif:
           type: string
           nullable: true
         descricao:

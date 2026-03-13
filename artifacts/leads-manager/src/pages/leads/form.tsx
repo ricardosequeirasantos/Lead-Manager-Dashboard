@@ -3,17 +3,40 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { useCreateLead, useUpdateLead, useLead, useArquivarLead } from "@/hooks/use-leads";
 import { useComerciais } from "@/hooks/use-comerciais";
 import { useRoute, useLocation, Link } from "wouter";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, Save, Building2, User, Mail, Phone, Clock, FileText, ClipboardPaste, X, Wand2, CheckCircle, Send, Archive, ArchiveRestore } from "lucide-react";
+import { ArrowLeft, Save, Building2, User, Mail, Phone, Clock, FileText, ClipboardPaste, X, Wand2, CheckCircle, Send, Archive, ArchiveRestore, ExternalLink, ShieldCheck, ShieldX } from "lucide-react";
 import { cn, formatDate } from "@/lib/utils";
+
+// Portuguese NIF validation
+function validateNIF(nif: string): boolean {
+  const clean = nif.replace(/\s/g, "");
+  if (!/^\d{9}$/.test(clean)) return false;
+  if (!["1","2","3","5","6","7","8","9"].includes(clean[0])) return false;
+  const weights = [9, 8, 7, 6, 5, 4, 3, 2];
+  const sum = weights.reduce((acc, w, i) => acc + w * parseInt(clean[i]), 0);
+  const remainder = sum % 11;
+  const checkDigit = remainder < 2 ? 0 : 11 - remainder;
+  return checkDigit === parseInt(clean[8]);
+}
+
+function getRaciusUrl(nif?: string | null, empresa?: string | null): string {
+  if (nif && /^\d{9}$/.test(nif.replace(/\s/g, ""))) {
+    return `https://www.racius.com/empresas/${nif.replace(/\s/g, "")}/`;
+  }
+  if (empresa) {
+    return `https://www.racius.com/pesquisa/?q=${encodeURIComponent(empresa)}`;
+  }
+  return `https://www.racius.com/pesquisa/`;
+}
 
 const leadSchema = z.object({
   nome: z.string().min(2, "Nome é obrigatório"),
   email: z.string().email("Email inválido"),
   telefone: z.string().optional().nullable(),
   empresa: z.string().optional().nullable(),
+  nif: z.string().optional().nullable(),
   descricao: z.string().optional().nullable(),
   status: z.enum(["nova", "atribuida", "contactada", "potencial", "convertida", "perdida"]).default("nova"),
   origem: z.enum(["typeform", "anuncio", "comercial"]).optional().nullable(),
@@ -193,6 +216,67 @@ function buildMailtoLink(lead: {
   return `mailto:${comercialEmail}?subject=${subject}&body=${body}`;
 }
 
+function NifField({ form }: { form: ReturnType<typeof useForm<LeadFormValues>> }) {
+  const nif = useWatch({ control: form.control, name: "nif" }) || "";
+  const empresa = useWatch({ control: form.control, name: "empresa" }) || "";
+  const hasNif = nif.replace(/\s/g, "").length > 0;
+  const nifValid = hasNif && validateNIF(nif);
+  const nifInvalid = hasNif && !nifValid;
+  const raciusUrl = getRaciusUrl(nif || null, empresa || null);
+
+  return (
+    <div className="space-y-1">
+      <label className="text-sm font-semibold text-foreground/80 flex items-center gap-1.5">
+        NIF
+      </label>
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <input
+            {...form.register("nif")}
+            className={cn(
+              "w-full px-4 py-3 rounded-xl bg-background border-2 transition-all outline-none text-foreground placeholder:text-muted-foreground font-mono tracking-wider",
+              nifValid && "border-green-400 focus:border-green-500 focus:ring-4 focus:ring-green-100",
+              nifInvalid && "border-red-400 focus:border-red-500 focus:ring-4 focus:ring-red-100",
+              !hasNif && "border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10",
+            )}
+            placeholder="000000000"
+            maxLength={9}
+          />
+          {hasNif && (
+            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+              {nifValid
+                ? <ShieldCheck className="w-5 h-5 text-green-500" />
+                : <ShieldX className="w-5 h-5 text-red-500" />
+              }
+            </div>
+          )}
+        </div>
+        <a
+          href={raciusUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Consultar no Racius"
+          className={cn(
+            "flex items-center gap-1.5 px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all whitespace-nowrap",
+            (hasNif || empresa)
+              ? "border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
+              : "border-border/50 text-muted-foreground hover:border-border hover:text-foreground"
+          )}
+        >
+          <ExternalLink className="w-4 h-4" />
+          Racius
+        </a>
+      </div>
+      {nifInvalid && (
+        <p className="text-xs text-red-500 mt-1">NIF inválido — verifique os 9 dígitos</p>
+      )}
+      {nifValid && (
+        <p className="text-xs text-green-600 mt-1">NIF válido ✓</p>
+      )}
+    </div>
+  );
+}
+
 export default function LeadForm() {
   const [, setLocation] = useLocation();
   const [match, params] = useRoute("/leads/:id");
@@ -217,6 +301,7 @@ export default function LeadForm() {
       email: "",
       telefone: "",
       empresa: "",
+      nif: "",
       descricao: "",
       status: "nova",
       origem: null,
@@ -233,6 +318,7 @@ export default function LeadForm() {
         email: leadData.email,
         telefone: leadData.telefone || "",
         empresa: leadData.empresa || "",
+        nif: (leadData as any).nif || "",
         descricao: leadData.descricao || "",
         status: leadData.status,
         origem: (leadData.origem as any) || null,
@@ -274,6 +360,7 @@ export default function LeadForm() {
         empresa: data.empresa || null,
         descricao: data.descricao || null,
         origem: data.origem || null,
+        nif: data.nif || null,
         dataEnvioComercial: data.dataEnvioComercial
           ? new Date(data.dataEnvioComercial).toISOString()
           : null,
@@ -405,6 +492,8 @@ export default function LeadForm() {
                   placeholder="Nome da Empresa Lda."
                 />
               </InputWrapper>
+
+              <NifField form={form} />
 
               <div className="md:col-span-2 pt-6 pb-4 border-b border-border/50 mb-2 mt-4">
                 <h3 className="text-lg font-display font-semibold text-foreground flex items-center gap-2">

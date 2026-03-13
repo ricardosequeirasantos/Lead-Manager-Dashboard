@@ -34,6 +34,7 @@ export interface Lead {
   email: string;
   telefone?: string | null;
   empresa?: string | null;
+  nif?: string | null;
   descricao?: string | null;
   status: LeadStatus;
   origem?: LeadOrigem;
@@ -73,6 +74,7 @@ export interface CreateLeadInput {
   email: string;
   telefone?: string | null;
   empresa?: string | null;
+  nif?: string | null;
   descricao?: string | null;
   status?: CreateLeadInputStatus;
   origem?: CreateLeadInputOrigem;
@@ -108,6 +110,7 @@ export interface UpdateLeadInput {
   email?: string;
   telefone?: string | null;
   empresa?: string | null;
+  nif?: string | null;
   descricao?: string | null;
   status?: UpdateLeadInputStatus;
   origem?: UpdateLeadInputOrigem;
