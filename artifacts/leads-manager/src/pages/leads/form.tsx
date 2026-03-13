@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useCreateLead, useUpdateLead, useLead, useArquivarLead } from "@/hooks/use-leads";
 import { useComerciais } from "@/hooks/use-comerciais";
@@ -287,6 +287,21 @@ function NifField({ nifValue, empresaValue, form }: { nifValue: string; empresaV
   );
 }
 
+function InputWrapper({ label, error, children, icon: Icon }: { label: string; error?: { message?: string }; children: React.ReactNode; icon?: React.ElementType }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="text-sm font-semibold text-foreground/80 flex items-center gap-2">
+        {Icon && <Icon className="w-4 h-4 text-muted-foreground" />}
+        {label}
+      </label>
+      {children}
+      {error && (
+        <span className="text-xs text-destructive mt-1 font-medium">{error.message}</span>
+      )}
+    </div>
+  );
+}
+
 export default function LeadForm() {
   const [, setLocation] = useLocation();
   const [match, params] = useRoute("/leads/:id");
@@ -408,19 +423,6 @@ export default function LeadForm() {
       alert("Ocorreu um erro ao arquivar a lead.");
     }
   };
-
-  const InputWrapper = ({ label, error, children, icon: Icon }: any) => (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-sm font-semibold text-foreground/80 flex items-center gap-2">
-        {Icon && <Icon className="w-4 h-4 text-muted-foreground" />}
-        {label}
-      </label>
-      {children}
-      {error && (
-        <span className="text-xs text-destructive mt-1 font-medium">{error.message}</span>
-      )}
-    </div>
-  );
 
   const isPending = createMutation.isPending || updateMutation.isPending;
   const watchedComercialId = form.watch("comercialId");

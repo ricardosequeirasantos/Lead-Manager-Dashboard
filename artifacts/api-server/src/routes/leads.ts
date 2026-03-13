@@ -65,9 +65,20 @@ router.get("/leads", async (req, res) => {
   }
 });
 
+function coerceDates(body: Record<string, unknown>) {
+  const dateFields = ["dataEnvioComercial", "dataUltimoContacto"] as const;
+  const result = { ...body };
+  for (const f of dateFields) {
+    if (result[f] && typeof result[f] === "string") {
+      result[f] = new Date(result[f] as string);
+    }
+  }
+  return result;
+}
+
 router.post("/leads", async (req, res) => {
   try {
-    const body = CreateLeadBody.parse(req.body);
+    const body = CreateLeadBody.parse(coerceDates(req.body));
     const [lead] = await db.insert(leadsTable).values(body).returning();
     res.status(201).json({ ...lead, comercialNome: null, diasSemContacto: calcDiasSemContacto(lead) });
   } catch (err: unknown) {
@@ -105,7 +116,7 @@ router.put("/leads/:id", async (req, res) => {
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "ID inválido" });
 
-    const body = UpdateLeadBody.parse(req.body);
+    const body = UpdateLeadBody.parse(coerceDates(req.body));
     const [lead] = await db.update(leadsTable).set(body).where(eq(leadsTable.id, id)).returning();
     if (!lead) return res.status(404).json({ error: "Lead não encontrada" });
 
