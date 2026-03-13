@@ -216,6 +216,43 @@ function buildMailtoLink(lead: {
   return `mailto:${comercialEmail}?subject=${subject}&body=${body}`;
 }
 
+function EmpresaField({ form }: { form: ReturnType<typeof useForm<LeadFormValues>> }) {
+  const empresa = useWatch({ control: form.control, name: "empresa" }) || "";
+  const nif = useWatch({ control: form.control, name: "nif" }) || "";
+  const raciusUrl = getRaciusUrl(nif || null, empresa || null);
+  const hasEmpresa = empresa.trim().length > 0;
+
+  return (
+    <div className="space-y-1">
+      <label className="text-sm font-semibold text-foreground/80 flex items-center gap-1.5">
+        <Building2 className="w-4 h-4 text-muted-foreground" /> Empresa
+      </label>
+      <div className="flex gap-2">
+        <input
+          {...form.register("empresa")}
+          className="flex-1 px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
+          placeholder="Nome da Empresa Lda."
+        />
+        <a
+          href={raciusUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={hasEmpresa ? `Pesquisar "${empresa}" no Racius` : "Pesquisar no Racius"}
+          className={cn(
+            "flex items-center gap-1.5 px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all whitespace-nowrap",
+            hasEmpresa
+              ? "border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
+              : "border-border/50 text-muted-foreground hover:border-border hover:text-foreground"
+          )}
+        >
+          <ExternalLink className="w-4 h-4" />
+          Racius
+        </a>
+      </div>
+    </div>
+  );
+}
+
 function NifField({ form }: { form: ReturnType<typeof useForm<LeadFormValues>> }) {
   const nif = useWatch({ control: form.control, name: "nif" }) || "";
   const empresa = useWatch({ control: form.control, name: "empresa" }) || "";
@@ -485,13 +522,7 @@ export default function LeadForm() {
                 />
               </InputWrapper>
 
-              <InputWrapper label="Empresa" error={form.formState.errors.empresa} icon={Building2}>
-                <input
-                  {...form.register("empresa")}
-                  className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
-                  placeholder="Nome da Empresa Lda."
-                />
-              </InputWrapper>
+              <EmpresaField form={form} />
 
               <NifField form={form} />
 
