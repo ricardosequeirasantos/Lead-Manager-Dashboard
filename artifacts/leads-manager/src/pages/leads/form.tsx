@@ -39,8 +39,18 @@ const leadSchema = z.object({
   nif: z.string().optional().nullable(),
   descricao: z.string().optional().nullable(),
   status: z.enum(["nova", "atribuida", "contactada", "potencial", "convertida", "perdida"]).default("nova"),
-  origem: z.enum(["typeform", "anuncio", "comercial"]).optional().nullable(),
-  comercialId: z.coerce.number().optional().nullable(),
+  origem: z.preprocess(
+    (val) => (val === "" ? null : val),
+    z.enum(["typeform", "anuncio", "comercial"]).optional().nullable()
+  ),
+  comercialId: z.preprocess(
+    (val) => {
+      if (val === "" || val == null) return null;
+      const n = Number(val);
+      return isNaN(n) || n === 0 ? null : n;
+    },
+    z.number().optional().nullable()
+  ),
   dataEnvioComercial: z.string().optional().nullable(),
   dataUltimoContacto: z.string().optional().nullable(),
 });
