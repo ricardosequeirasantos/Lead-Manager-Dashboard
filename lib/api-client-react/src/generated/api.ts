@@ -19,6 +19,7 @@ import type {
 import type {
   ArquivarLeadInput,
   Comercial,
+  ConversaoComercial,
   CreateComercialInput,
   CreateLeadInput,
   DashboardStats,
@@ -39,7 +40,6 @@ type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const getHealthCheckUrl = () => {
@@ -1028,6 +1028,81 @@ export function useGetDashboardStats<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetDashboardStatsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get conversion rate per sales representative
+ */
+export const getGetDashboardConversaoUrl = () => {
+  return `/api/dashboard/conversao`;
+};
+
+export const getDashboardConversao = async (
+  options?: RequestInit,
+): Promise<ConversaoComercial[]> => {
+  return customFetch<ConversaoComercial[]>(getGetDashboardConversaoUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDashboardConversaoQueryKey = () => {
+  return [`/api/dashboard/conversao`] as const;
+};
+
+export const getGetDashboardConversaoQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDashboardConversao>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getDashboardConversao>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDashboardConversaoQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getDashboardConversao>>
+  > = ({ signal }) => getDashboardConversao({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDashboardConversao>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDashboardConversaoQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDashboardConversao>>
+>;
+export type GetDashboardConversaoQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get conversion rate per sales representative
+ */
+
+export function useGetDashboardConversao<
+  TData = Awaited<ReturnType<typeof getDashboardConversao>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getDashboardConversao>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDashboardConversaoQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

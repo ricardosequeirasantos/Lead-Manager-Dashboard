@@ -14,5 +14,6 @@ export const UpdateLeadInputStatus = {
   atribuida: "atribuida",
   contactada: "contactada",
   potencial: "potencial",
+  convertida: "convertida",
   perdida: "perdida",
 } as const;

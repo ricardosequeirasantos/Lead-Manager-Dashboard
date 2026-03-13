@@ -8,7 +8,6 @@
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -20,7 +19,14 @@ export const HealthCheckResponse = zod.object({
  */
 export const ListLeadsQueryParams = zod.object({
   status: zod
-    .enum(["nova", "atribuida", "contactada", "potencial", "perdida"])
+    .enum([
+      "nova",
+      "atribuida",
+      "contactada",
+      "potencial",
+      "convertida",
+      "perdida",
+    ])
     .optional(),
   comercialId: zod.coerce.number().optional(),
   incluirArquivadas: zod.coerce.boolean().optional(),
@@ -33,7 +39,15 @@ export const ListLeadsResponseItem = zod.object({
   telefone: zod.string().nullish(),
   empresa: zod.string().nullish(),
   descricao: zod.string().nullish(),
-  status: zod.enum(["nova", "atribuida", "contactada", "potencial", "perdida"]),
+  status: zod.enum([
+    "nova",
+    "atribuida",
+    "contactada",
+    "potencial",
+    "convertida",
+    "perdida",
+  ]),
+  origem: zod.enum(["typeform", "anuncio", "comercial"]).nullish(),
   arquivada: zod.boolean(),
   dataEntrada: zod.date(),
   dataEnvioComercial: zod.date().nullish(),
@@ -56,8 +70,16 @@ export const CreateLeadBody = zod.object({
   empresa: zod.string().nullish(),
   descricao: zod.string().nullish(),
   status: zod
-    .enum(["nova", "atribuida", "contactada", "potencial", "perdida"])
+    .enum([
+      "nova",
+      "atribuida",
+      "contactada",
+      "potencial",
+      "convertida",
+      "perdida",
+    ])
     .default(createLeadBodyStatusDefault),
+  origem: zod.enum(["typeform", "anuncio", "comercial"]).nullish(),
   comercialId: zod.number().nullish(),
   dataEnvioComercial: zod.date().nullish(),
   dataUltimoContacto: zod.date().nullish(),
@@ -77,7 +99,15 @@ export const GetLeadResponse = zod.object({
   telefone: zod.string().nullish(),
   empresa: zod.string().nullish(),
   descricao: zod.string().nullish(),
-  status: zod.enum(["nova", "atribuida", "contactada", "potencial", "perdida"]),
+  status: zod.enum([
+    "nova",
+    "atribuida",
+    "contactada",
+    "potencial",
+    "convertida",
+    "perdida",
+  ]),
+  origem: zod.enum(["typeform", "anuncio", "comercial"]).nullish(),
   arquivada: zod.boolean(),
   dataEntrada: zod.date(),
   dataEnvioComercial: zod.date().nullish(),
@@ -101,8 +131,16 @@ export const UpdateLeadBody = zod.object({
   empresa: zod.string().nullish(),
   descricao: zod.string().nullish(),
   status: zod
-    .enum(["nova", "atribuida", "contactada", "potencial", "perdida"])
+    .enum([
+      "nova",
+      "atribuida",
+      "contactada",
+      "potencial",
+      "convertida",
+      "perdida",
+    ])
     .optional(),
+  origem: zod.enum(["typeform", "anuncio", "comercial"]).nullish(),
   comercialId: zod.number().nullish(),
   dataEnvioComercial: zod.date().nullish(),
   dataUltimoContacto: zod.date().nullish(),
@@ -115,7 +153,15 @@ export const UpdateLeadResponse = zod.object({
   telefone: zod.string().nullish(),
   empresa: zod.string().nullish(),
   descricao: zod.string().nullish(),
-  status: zod.enum(["nova", "atribuida", "contactada", "potencial", "perdida"]),
+  status: zod.enum([
+    "nova",
+    "atribuida",
+    "contactada",
+    "potencial",
+    "convertida",
+    "perdida",
+  ]),
+  origem: zod.enum(["typeform", "anuncio", "comercial"]).nullish(),
   arquivada: zod.boolean(),
   dataEntrada: zod.date(),
   dataEnvioComercial: zod.date().nullish(),
@@ -150,7 +196,15 @@ export const ArquivarLeadResponse = zod.object({
   telefone: zod.string().nullish(),
   empresa: zod.string().nullish(),
   descricao: zod.string().nullish(),
-  status: zod.enum(["nova", "atribuida", "contactada", "potencial", "perdida"]),
+  status: zod.enum([
+    "nova",
+    "atribuida",
+    "contactada",
+    "potencial",
+    "convertida",
+    "perdida",
+  ]),
+  origem: zod.enum(["typeform", "anuncio", "comercial"]).nullish(),
   arquivada: zod.boolean(),
   dataEntrada: zod.date(),
   dataEnvioComercial: zod.date().nullish(),
@@ -216,4 +270,19 @@ export const GetDashboardStatsResponse = zod.object({
   potencial: zod.number(),
   contactadas: zod.number(),
   atribuidas: zod.number(),
+  convertidas: zod.number(),
 });
+
+/**
+ * @summary Get conversion rate per sales representative
+ */
+export const GetDashboardConversaoResponseItem = zod.object({
+  comercialId: zod.number(),
+  comercialNome: zod.string(),
+  totalAtribuidas: zod.number(),
+  totalConvertidas: zod.number(),
+  taxaConversao: zod.number(),
+});
+export const GetDashboardConversaoResponse = zod.array(
+  GetDashboardConversaoResponseItem,
+);

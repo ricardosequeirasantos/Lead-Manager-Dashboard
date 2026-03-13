@@ -19,7 +19,6 @@ paths:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -39,7 +38,7 @@ paths:
           required: false
           schema:
             type: string
-            enum: [nova, atribuida, contactada, potencial, perdida]
+            enum: [nova, atribuida, contactada, potencial, convertida, perdida]
         - name: comercialId
           in: query
           required: false
@@ -276,6 +275,21 @@ paths:
               schema:
                 $ref: "#/components/schemas/DashboardStats"
 
+  /dashboard/conversao:
+    get:
+      operationId: getDashboardConversao
+      tags: [leads]
+      summary: Get conversion rate per sales representative
+      responses:
+        "200":
+          description: Conversion rates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConversaoComercial"
+
 components:
   schemas:
     HealthStatus:
@@ -306,7 +320,11 @@ components:
           nullable: true
         status:
           type: string
-          enum: [nova, atribuida, contactada, potencial, perdida]
+          enum: [nova, atribuida, contactada, potencial, convertida, perdida]
+        origem:
+          type: string
+          enum: [typeform, anuncio, comercial]
+          nullable: true
         arquivada:
           type: boolean
         dataEntrada:
@@ -355,8 +373,12 @@ components:
           nullable: true
         status:
           type: string
-          enum: [nova, atribuida, contactada, potencial, perdida]
+          enum: [nova, atribuida, contactada, potencial, convertida, perdida]
           default: nova
+        origem:
+          type: string
+          enum: [typeform, anuncio, comercial]
+          nullable: true
         comercialId:
           type: integer
           nullable: true
@@ -390,7 +412,11 @@ components:
           nullable: true
         status:
           type: string
-          enum: [nova, atribuida, contactada, potencial, perdida]
+          enum: [nova, atribuida, contactada, potencial, convertida, perdida]
+        origem:
+          type: string
+          enum: [typeform, anuncio, comercial]
+          nullable: true
         comercialId:
           type: integer
           nullable: true
@@ -439,6 +465,26 @@ components:
         - nome
         - email
 
+    ConversaoComercial:
+      type: object
+      properties:
+        comercialId:
+          type: integer
+        comercialNome:
+          type: string
+        totalAtribuidas:
+          type: integer
+        totalConvertidas:
+          type: integer
+        taxaConversao:
+          type: number
+      required:
+        - comercialId
+        - comercialNome
+        - totalAtribuidas
+        - totalConvertidas
+        - taxaConversao
+
     DashboardStats:
       type: object
       properties:
@@ -456,6 +502,8 @@ components:
           type: integer
         atribuidas:
           type: integer
+        convertidas:
+          type: integer
       required:
         - total
         - novas
@@ -464,6 +512,7 @@ components:
         - potencial
         - contactadas
         - atribuidas
+        - convertidas
 
     ErrorResponse:
       type: object

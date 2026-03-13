@@ -3,8 +3,11 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { comerciaisTable } from "./comerciais";
 
-export const leadStatusEnum = ["nova", "atribuida", "contactada", "potencial", "perdida"] as const;
+export const leadStatusEnum = ["nova", "atribuida", "contactada", "potencial", "convertida", "perdida"] as const;
 export type LeadStatus = (typeof leadStatusEnum)[number];
+
+export const leadOrigemEnum = ["typeform", "anuncio", "comercial"] as const;
+export type LeadOrigem = (typeof leadOrigemEnum)[number];
 
 export const leadsTable = pgTable("leads", {
   id: serial("id").primaryKey(),
@@ -14,6 +17,7 @@ export const leadsTable = pgTable("leads", {
   empresa: text("empresa"),
   descricao: text("descricao"),
   status: text("status").notNull().default("nova"),
+  origem: text("origem"),
   dataEntrada: timestamp("data_entrada").defaultNow().notNull(),
   dataEnvioComercial: timestamp("data_envio_comercial"),
   dataUltimoContacto: timestamp("data_ultimo_contacto"),

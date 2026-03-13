@@ -1,6 +1,6 @@
 import { AppLayout } from "@/components/layout/AppLayout";
-import { useDashboardStats, useLeads } from "@/hooks/use-leads";
-import { Users, TrendingUp, AlertCircle, Ban, ArrowRight, BarChart3 } from "lucide-react";
+import { useDashboardStats, useLeads, useDashboardConversao } from "@/hooks/use-leads";
+import { Users, TrendingUp, AlertCircle, Ban, ArrowRight, BarChart3, CheckCircle2, Target } from "lucide-react";
 import { getLeadStatusColor, getStatusLabel, formatDate, cn } from "@/lib/utils";
 import { Link, useLocation } from "wouter";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
@@ -9,6 +9,7 @@ export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { data: stats, isLoading: statsLoading } = useDashboardStats();
   const { data: recentLeads, isLoading: leadsLoading } = useLeads();
+  const { data: conversao, isLoading: conversaoLoading } = useDashboardConversao();
 
   const StatCard = ({ title, value, icon: Icon, colorClass, trend }: any) => (
     <div className="bg-card rounded-2xl p-6 border border-border/50 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group">
@@ -50,35 +51,15 @@ export default function Dashboard() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 animate-in fade-in slide-in-from-bottom-6 duration-700">
-        <StatCard
-          title="Total de Leads"
-          value={stats?.total || 0}
-          icon={Users}
-          colorClass="from-blue-500 to-indigo-500"
-          trend="+12%"
-        />
-        <StatCard
-          title="Leads com Potencial"
-          value={stats?.potencial || 0}
-          icon={TrendingUp}
-          colorClass="from-emerald-400 to-teal-500"
-        />
-        <StatCard
-          title="Sem Contacto (+5 dias)"
-          value={stats?.semContacto5Dias || 0}
-          icon={AlertCircle}
-          colorClass="from-red-400 to-rose-500"
-        />
-        <StatCard
-          title="Leads Perdidas"
-          value={stats?.perdidas || 0}
-          icon={Ban}
-          colorClass="from-slate-400 to-gray-500"
-        />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8 animate-in fade-in slide-in-from-bottom-6 duration-700">
+        <StatCard title="Total de Leads" value={stats?.total || 0} icon={Users} colorClass="from-blue-500 to-indigo-500" trend="+12%" />
+        <StatCard title="Potencial" value={stats?.potencial || 0} icon={TrendingUp} colorClass="from-emerald-400 to-teal-500" />
+        <StatCard title="Convertidas" value={stats?.convertidas || 0} icon={CheckCircle2} colorClass="from-green-500 to-emerald-600" />
+        <StatCard title="Sem Contacto (+5d)" value={stats?.semContacto5Dias || 0} icon={AlertCircle} colorClass="from-red-400 to-rose-500" />
+        <StatCard title="Perdidas" value={stats?.perdidas || 0} icon={Ban} colorClass="from-slate-400 to-gray-500" />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
         {/* Recent Leads Table */}
         <div className="lg:col-span-2 bg-card rounded-2xl border border-border/50 shadow-sm flex flex-col animate-in fade-in slide-in-from-bottom-8 duration-700 delay-100">
           <div className="p-6 border-b border-border/50 flex justify-between items-center bg-muted/20 rounded-t-2xl">
@@ -125,7 +106,7 @@ export default function Dashboard() {
                           "px-2.5 py-1 rounded-full text-xs font-medium border shadow-sm",
                           getLeadStatusColor(lead.status, lead.diasSemContacto)
                         )}>
-                          {lead.diasSemContacto && lead.diasSemContacto > 5 ? 'Atenção (+5 dias)' : getStatusLabel(lead.status)}
+                          {lead.diasSemContacto && lead.diasSemContacto > 5 && lead.status !== "convertida" ? 'Atenção (+5 dias)' : getStatusLabel(lead.status)}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-muted-foreground">
@@ -171,6 +152,66 @@ export default function Dashboard() {
               </AreaChart>
             </ResponsiveContainer>
           </div>
+        </div>
+      </div>
+
+      {/* Conversion Rate Section */}
+      <div className="bg-card rounded-2xl border border-border/50 shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300">
+        <div className="p-6 border-b border-border/50 flex items-center justify-between bg-muted/20 rounded-t-2xl">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-emerald-100 text-emerald-700">
+              <Target className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-display font-semibold text-foreground">Taxa de Conversão por Comercial</h2>
+              <p className="text-sm text-muted-foreground">Leads convertidas (fechadas com sucesso) por cada comercial.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-6">
+          {conversaoLoading ? (
+            <div className="text-center py-8 text-muted-foreground">A carregar dados de conversão...</div>
+          ) : !conversao || conversao.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">Nenhum dado de conversão disponível.</div>
+          ) : (
+            <div className="space-y-4">
+              {[...conversao].sort((a, b) => b.taxaConversao - a.taxaConversao).map((c) => (
+                <div key={c.comercialId} className="flex items-center gap-4">
+                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary/20 to-blue-500/20 text-primary flex items-center justify-center font-display font-bold text-sm border border-primary/10 shrink-0">
+                    {c.comercialNome.charAt(0)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="font-medium text-foreground text-sm">{c.comercialNome}</span>
+                      <div className="flex items-center gap-3 text-sm">
+                        <span className="text-muted-foreground">{c.totalConvertidas}/{c.totalAtribuidas} leads</span>
+                        <span className={cn(
+                          "font-bold px-2.5 py-0.5 rounded-full text-xs border",
+                          c.taxaConversao >= 50 ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                          c.taxaConversao >= 25 ? "bg-amber-50 text-amber-700 border-amber-200" :
+                          "bg-red-50 text-red-600 border-red-200"
+                        )}>
+                          {c.taxaConversao}%
+                        </span>
+                      </div>
+                    </div>
+                    <div className="h-2 bg-muted rounded-full overflow-hidden">
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all duration-700",
+                          c.taxaConversao >= 50 ? "bg-emerald-500" :
+                          c.taxaConversao >= 25 ? "bg-amber-500" :
+                          "bg-red-400"
+                        )}
+                        style={{ width: `${Math.max(c.taxaConversao, 2)}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </AppLayout>

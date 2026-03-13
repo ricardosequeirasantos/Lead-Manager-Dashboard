@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import LeadsList from "@/pages/leads/index";
 import LeadForm from "@/pages/leads/form";
 import ComerciaisList from "@/pages/comerciais/index";
+import ArquivadasPage from "@/pages/arquivadas";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/leads/nova" component={LeadForm} />
       <Route path="/leads/:id" component={LeadForm} />
       <Route path="/comerciais" component={ComerciaisList} />
+      <Route path="/arquivadas" component={ArquivadasPage} />
       <Route component={NotFound} />
     </Switch>
   );

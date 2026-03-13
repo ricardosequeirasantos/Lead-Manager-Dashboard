@@ -16,7 +16,16 @@ export const LeadStatus = {
   atribuida: "atribuida",
   contactada: "contactada",
   potencial: "potencial",
+  convertida: "convertida",
   perdida: "perdida",
+} as const;
+
+export type LeadOrigem = (typeof LeadOrigem)[keyof typeof LeadOrigem] | null;
+
+export const LeadOrigem = {
+  typeform: "typeform",
+  anuncio: "anuncio",
+  comercial: "comercial",
 } as const;
 
 export interface Lead {
@@ -27,6 +36,7 @@ export interface Lead {
   empresa?: string | null;
   descricao?: string | null;
   status: LeadStatus;
+  origem?: LeadOrigem;
   arquivada: boolean;
   dataEntrada: string;
   dataEnvioComercial?: string | null;
@@ -44,7 +54,18 @@ export const CreateLeadInputStatus = {
   atribuida: "atribuida",
   contactada: "contactada",
   potencial: "potencial",
+  convertida: "convertida",
   perdida: "perdida",
+} as const;
+
+export type CreateLeadInputOrigem =
+  | (typeof CreateLeadInputOrigem)[keyof typeof CreateLeadInputOrigem]
+  | null;
+
+export const CreateLeadInputOrigem = {
+  typeform: "typeform",
+  anuncio: "anuncio",
+  comercial: "comercial",
 } as const;
 
 export interface CreateLeadInput {
@@ -54,6 +75,7 @@ export interface CreateLeadInput {
   empresa?: string | null;
   descricao?: string | null;
   status?: CreateLeadInputStatus;
+  origem?: CreateLeadInputOrigem;
   comercialId?: number | null;
   dataEnvioComercial?: string | null;
   dataUltimoContacto?: string | null;
@@ -67,7 +89,18 @@ export const UpdateLeadInputStatus = {
   atribuida: "atribuida",
   contactada: "contactada",
   potencial: "potencial",
+  convertida: "convertida",
   perdida: "perdida",
+} as const;
+
+export type UpdateLeadInputOrigem =
+  | (typeof UpdateLeadInputOrigem)[keyof typeof UpdateLeadInputOrigem]
+  | null;
+
+export const UpdateLeadInputOrigem = {
+  typeform: "typeform",
+  anuncio: "anuncio",
+  comercial: "comercial",
 } as const;
 
 export interface UpdateLeadInput {
@@ -77,6 +110,7 @@ export interface UpdateLeadInput {
   empresa?: string | null;
   descricao?: string | null;
   status?: UpdateLeadInputStatus;
+  origem?: UpdateLeadInputOrigem;
   comercialId?: number | null;
   dataEnvioComercial?: string | null;
   dataUltimoContacto?: string | null;
@@ -98,6 +132,14 @@ export interface CreateComercialInput {
   email: string;
 }
 
+export interface ConversaoComercial {
+  comercialId: number;
+  comercialNome: string;
+  totalAtribuidas: number;
+  totalConvertidas: number;
+  taxaConversao: number;
+}
+
 export interface DashboardStats {
   total: number;
   novas: number;
@@ -106,6 +148,7 @@ export interface DashboardStats {
   potencial: number;
   contactadas: number;
   atribuidas: number;
+  convertidas: number;
 }
 
 export interface ErrorResponse {
@@ -126,5 +169,6 @@ export const ListLeadsStatus = {
   atribuida: "atribuida",
   contactada: "contactada",
   potencial: "potencial",
+  convertida: "convertida",
   perdida: "perdida",
 } as const;

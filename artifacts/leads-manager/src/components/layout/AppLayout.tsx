@@ -1,6 +1,6 @@
 import { ReactNode, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Users, UserCircle, Bell, Search, Menu, X, Plus } from "lucide-react";
+import { LayoutDashboard, Users, UserCircle, Bell, Search, Menu, X, Plus, Archive } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface AppLayoutProps {
@@ -15,6 +15,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
     { href: "/leads", label: "Gestão de Leads", icon: Users },
     { href: "/comerciais", label: "Comerciais", icon: UserCircle },
+    { href: "/arquivadas", label: "Leads Arquivadas", icon: Archive },
   ];
 
   const SidebarContent = () => (

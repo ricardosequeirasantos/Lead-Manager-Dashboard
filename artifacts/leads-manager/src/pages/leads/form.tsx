@@ -15,7 +15,8 @@ const leadSchema = z.object({
   telefone: z.string().optional().nullable(),
   empresa: z.string().optional().nullable(),
   descricao: z.string().optional().nullable(),
-  status: z.enum(["nova", "atribuida", "contactada", "potencial", "perdida"]).default("nova"),
+  status: z.enum(["nova", "atribuida", "contactada", "potencial", "convertida", "perdida"]).default("nova"),
+  origem: z.enum(["typeform", "anuncio", "comercial"]).optional().nullable(),
   comercialId: z.coerce.number().optional().nullable(),
   dataEnvioComercial: z.string().optional().nullable(),
   dataUltimoContacto: z.string().optional().nullable(),
@@ -170,6 +171,7 @@ export default function LeadForm() {
       empresa: "",
       descricao: "",
       status: "nova",
+      origem: null,
       comercialId: null,
       dataEnvioComercial: "",
       dataUltimoContacto: "",
@@ -185,6 +187,7 @@ export default function LeadForm() {
         empresa: leadData.empresa || "",
         descricao: leadData.descricao || "",
         status: leadData.status,
+        origem: (leadData.origem as any) || null,
         comercialId: leadData.comercialId || null,
         dataEnvioComercial: leadData.dataEnvioComercial
           ? new Date(leadData.dataEnvioComercial).toISOString().slice(0, 16)
@@ -208,6 +211,8 @@ export default function LeadForm() {
     if (parsedPreview.telefone) form.setValue("telefone", parsedPreview.telefone);
     if (parsedPreview.empresa) form.setValue("empresa", parsedPreview.empresa);
     if (parsedPreview.descricao) form.setValue("descricao", parsedPreview.descricao);
+    // Auto-set origem to typeform when importing from email
+    form.setValue("origem", "typeform");
     setShowImportModal(false);
     setEmailText("");
     setParsedPreview(null);
@@ -220,6 +225,7 @@ export default function LeadForm() {
         telefone: data.telefone || null,
         empresa: data.empresa || null,
         descricao: data.descricao || null,
+        origem: data.origem || null,
         dataEnvioComercial: data.dataEnvioComercial
           ? new Date(data.dataEnvioComercial).toISOString()
           : null,
@@ -367,7 +373,20 @@ export default function LeadForm() {
                   <option value="atribuida">Atribuída</option>
                   <option value="contactada">Contactada</option>
                   <option value="potencial">Potencial</option>
+                  <option value="convertida">✅ Convertida</option>
                   <option value="perdida">Perdida</option>
+                </select>
+              </InputWrapper>
+
+              <InputWrapper label="Origem da Lead" error={form.formState.errors.origem}>
+                <select
+                  {...form.register("origem")}
+                  className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground"
+                >
+                  <option value="">Não especificada</option>
+                  <option value="typeform">Typeform</option>
+                  <option value="anuncio">Anúncio</option>
+                  <option value="comercial">Comercial</option>
                 </select>
               </InputWrapper>
 

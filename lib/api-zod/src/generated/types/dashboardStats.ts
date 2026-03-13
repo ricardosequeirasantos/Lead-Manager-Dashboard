@@ -14,4 +14,5 @@ export interface DashboardStats {
   potencial: number;
   contactadas: number;
   atribuidas: number;
+  convertidas: number;
 }

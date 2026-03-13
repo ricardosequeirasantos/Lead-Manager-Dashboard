@@ -5,6 +5,7 @@
  * API specification for Leads Management
  * OpenAPI spec version: 0.1.0
  */
+import type { LeadOrigem } from "./leadOrigem";
 import type { LeadStatus } from "./leadStatus";
 
 export interface Lead {
@@ -15,6 +16,7 @@ export interface Lead {
   empresa?: string | null;
   descricao?: string | null;
   status: LeadStatus;
+  origem?: LeadOrigem;
   arquivada: boolean;
   dataEntrada: Date;
   dataEnvioComercial?: Date | null;

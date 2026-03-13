@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { 
+import {
   useListLeads as useOrvalListLeads,
   useCreateLead as useOrvalCreateLead,
   useUpdateLead as useOrvalUpdateLead,
@@ -7,15 +7,18 @@ import {
   useGetLead as useOrvalGetLead,
   useGetDashboardStats as useOrvalGetDashboardStats,
   useArquivarLead as useOrvalArquivarLead,
+  useGetDashboardConversao as useOrvalGetDashboardConversao,
   getListLeadsQueryKey,
   getGetDashboardStatsQueryKey,
-  getGetLeadQueryKey
+  getGetLeadQueryKey,
+  getGetDashboardConversaoQueryKey,
 } from "@workspace/api-client-react";
 import type { ListLeadsParams } from "@workspace/api-client-react/src/generated/api.schemas";
 
 export const useLeads = (params?: ListLeadsParams) => useOrvalListLeads(params);
 export const useLead = (id: number | null) => useOrvalGetLead(id!, { query: { enabled: !!id } });
 export const useDashboardStats = () => useOrvalGetDashboardStats();
+export const useDashboardConversao = () => useOrvalGetDashboardConversao();
 
 export function useCreateLead() {
   const queryClient = useQueryClient();
@@ -24,6 +27,7 @@ export function useCreateLead() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListLeadsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetDashboardConversaoQueryKey() });
       },
     }
   });
@@ -37,6 +41,7 @@ export function useUpdateLead() {
         queryClient.invalidateQueries({ queryKey: getListLeadsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetLeadQueryKey(variables.id) });
         queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetDashboardConversaoQueryKey() });
       },
     }
   });
@@ -50,6 +55,7 @@ export function useArquivarLead() {
         queryClient.invalidateQueries({ queryKey: getListLeadsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetLeadQueryKey(variables.id) });
         queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetDashboardConversaoQueryKey() });
       },
     }
   });
@@ -62,6 +68,7 @@ export function useDeleteLead() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListLeadsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetDashboardConversaoQueryKey() });
       },
     }
   });
