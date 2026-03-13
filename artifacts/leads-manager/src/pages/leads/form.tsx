@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { useCreateLead, useUpdateLead, useLead } from "@/hooks/use-leads";
+import { useCreateLead, useUpdateLead, useLead, useArquivarLead } from "@/hooks/use-leads";
 import { useComerciais } from "@/hooks/use-comerciais";
 import { useRoute, useLocation, Link } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, Save, Building2, User, Mail, Phone, Clock, FileText, ClipboardPaste, X, Wand2, CheckCircle, Send } from "lucide-react";
+import { ArrowLeft, Save, Building2, User, Mail, Phone, Clock, FileText, ClipboardPaste, X, Wand2, CheckCircle, Send, Archive, ArchiveRestore } from "lucide-react";
 import { cn, formatDate } from "@/lib/utils";
 
 const leadSchema = z.object({
@@ -159,6 +159,7 @@ export default function LeadForm() {
 
   const createMutation = useCreateLead();
   const updateMutation = useUpdateLead();
+  const arquivarMutation = useArquivarLead();
 
   const form = useForm<LeadFormValues>({
     resolver: zodResolver(leadSchema),
@@ -236,6 +237,21 @@ export default function LeadForm() {
     } catch (error) {
       console.error("Erro ao guardar:", error);
       alert("Ocorreu um erro ao guardar a lead.");
+    }
+  };
+
+  const handleArquivar = async () => {
+    if (!leadId || !leadData) return;
+    const jaArquivada = leadData.arquivada;
+    const msg = jaArquivada
+      ? "Restaurar esta lead para a lista activa?"
+      : "Arquivar esta lead? Deixará de aparecer no dashboard e na lista principal.";
+    if (!confirm(msg)) return;
+    try {
+      await arquivarMutation.mutateAsync({ id: leadId, data: { arquivada: !jaArquivada } });
+      setLocation("/leads");
+    } catch {
+      alert("Ocorreu um erro ao arquivar a lead.");
     }
   };
 
@@ -410,6 +426,30 @@ export default function LeadForm() {
 
           <div className="flex items-center justify-between gap-4 pt-4">
             <div className="flex items-center gap-3">
+              {/* Archive / Restore button — shown when editing a perdida or already archived lead */}
+              {isEdit && (leadData?.status === "perdida" || leadData?.arquivada) && (
+                <button
+                  type="button"
+                  onClick={handleArquivar}
+                  disabled={arquivarMutation.isPending}
+                  className={cn(
+                    "px-5 py-3 rounded-xl font-semibold flex items-center gap-2 transition-all duration-200 border",
+                    leadData?.arquivada
+                      ? "bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100"
+                      : "bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200"
+                  )}
+                >
+                  {arquivarMutation.isPending ? (
+                    <div className="w-4 h-4 border-2 border-current/30 border-t-current rounded-full animate-spin" />
+                  ) : leadData?.arquivada ? (
+                    <ArchiveRestore className="w-4 h-4" />
+                  ) : (
+                    <Archive className="w-4 h-4" />
+                  )}
+                  {leadData?.arquivada ? "Restaurar Lead" : "Arquivar Lead"}
+                </button>
+              )}
+
               {isEdit && selectedComercial && (
                 <a
                   href={buildMailtoLink(
