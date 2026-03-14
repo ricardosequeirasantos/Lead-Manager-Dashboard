@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "CDoCOs4wMAid3dmceiu_0"
+uri = "file://manual-nexusleads.md"
+type = "text"
+title = "Manual de Utilizador — NexusLeads"
