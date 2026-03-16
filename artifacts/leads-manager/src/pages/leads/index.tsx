@@ -3,10 +3,11 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { useLeads, useDeleteLead, useArquivarLead } from "@/hooks/use-leads";
 import { useComerciais } from "@/hooks/use-comerciais";
 import { Link, useLocation } from "wouter";
-import { Plus, Search, Filter, Edit2, Trash2, Mail, Phone, Archive, ArchiveRestore, Eye } from "lucide-react";
+import { Plus, Search, Filter, Edit2, Trash2, Mail, Phone, Archive, ArchiveRestore, Eye, FileSpreadsheet } from "lucide-react";
 import { getLeadStatusColor, getStatusLabel, formatDate, cn } from "@/lib/utils";
 import type { ListLeadsParams } from "@workspace/api-client-react/src/generated/api.schemas";
 import { useAuth } from "@/contexts/auth-context";
+import * as XLSX from "xlsx";
 
 export default function LeadsList() {
   const [, setLocation] = useLocation();
@@ -48,6 +49,57 @@ export default function LeadsList() {
 
   const arquivadasCount = leads?.filter((l) => l.arquivada).length ?? 0;
 
+  const exportarExcel = () => {
+    const allLeads = leads?.filter((l) => !l.arquivada) ?? [];
+    const workbook = XLSX.utils.book_new();
+
+    const semComercial = allLeads.filter((l) => !l.comercialId);
+    const comerciaisComLeads = comerciais?.filter((c) =>
+      allLeads.some((l) => l.comercialId === c.id)
+    ) ?? [];
+
+    const buildRows = (lista: typeof allLeads) =>
+      lista.map((l) => ({
+        "Nome": l.nome,
+        "Email": l.email,
+        "Telefone": (l as any).telefone || "",
+        "Empresa": l.empresa || "",
+        "Setor de Atividade": (l as any).setorAtividade || "",
+        "Gama Máxima": (l as any).gamaMax || "",
+        "Potencial": (() => {
+          const raw = ((l as any).gamaMax || "").replace(/[€\s.]/g, "").replace(",", ".");
+          const n = parseFloat(raw);
+          return isNaN(n) ? "" : n >= 10000 ? "Elevado" : "Fraco";
+        })(),
+        "Estado": getStatusLabel(l.status),
+        "Origem": l.origem || "",
+        "Data de Entrada": l.dataEntrada ? formatDate(l.dataEntrada) : "",
+        "Último Contacto": l.dataUltimoContacto ? formatDate(l.dataUltimoContacto) : "",
+        "Enviado ao Comercial": l.dataEnvioComercial ? formatDate(l.dataEnvioComercial) : "",
+        "Descrição": l.descricao || "",
+      }));
+
+    for (const comercial of comerciaisComLeads) {
+      const leadsDoComercial = allLeads.filter((l) => l.comercialId === comercial.id);
+      const ws = XLSX.utils.json_to_sheet(buildRows(leadsDoComercial));
+      const sheetName = comercial.nome.slice(0, 31);
+      XLSX.utils.book_append_sheet(workbook, ws, sheetName);
+    }
+
+    if (semComercial.length > 0) {
+      const ws = XLSX.utils.json_to_sheet(buildRows(semComercial));
+      XLSX.utils.book_append_sheet(workbook, ws, "Não Atribuídas");
+    }
+
+    if (workbook.SheetNames.length === 0) {
+      const ws = XLSX.utils.json_to_sheet([]);
+      XLSX.utils.book_append_sheet(workbook, ws, "Leads");
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(workbook, `leads_${today}.xlsx`);
+  };
+
   return (
     <AppLayout>
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -55,13 +107,27 @@ export default function LeadsList() {
           <h1 className="text-3xl font-display font-bold text-foreground mb-1">Gestão de Leads</h1>
           <p className="text-muted-foreground">Clique numa lead para editar. Visualize e gira todas as leads do sistema.</p>
         </div>
-        <Link
-          href="/leads/nova"
-          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-medium bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 transition-all duration-200"
-        >
-          <Plus className="w-5 h-5" />
-          Nova Lead
-        </Link>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={exportarExcel}
+            disabled={!leads || leads.length === 0}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-medium border-2 border-green-600 text-green-700 bg-green-50 hover:bg-green-100 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed dark:border-green-500 dark:text-green-400 dark:bg-green-900/20"
+            title="Exportar leads em Excel por comercial"
+          >
+            <FileSpreadsheet className="w-5 h-5" />
+            Exportar Excel
+          </button>
+          {isAdmin && (
+            <Link
+              href="/leads/nova"
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-medium bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 transition-all duration-200"
+            >
+              <Plus className="w-5 h-5" />
+              Nova Lead
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Filters Bar */}

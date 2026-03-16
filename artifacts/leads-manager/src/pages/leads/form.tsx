@@ -9,6 +9,7 @@ import { z } from "zod";
 import { ArrowLeft, Save, Building2, User, Mail, Phone, Clock, FileText, ClipboardPaste, X, Wand2, CheckCircle, Send, Archive, ArchiveRestore, ExternalLink, ShieldCheck, ShieldX, Euro, TrendingUp, TrendingDown, Eye } from "lucide-react";
 import { cn, formatDate } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
+import { toast } from "sonner";
 
 // Portuguese NIF validation
 function validateNIF(nif: string): boolean {
@@ -442,34 +443,67 @@ export default function LeadForm() {
     setParsedPreview(null);
   };
 
+  const buildCleanData = (data: LeadFormValues) => ({
+    ...data,
+    telefone: data.telefone || null,
+    empresa: data.empresa || null,
+    descricao: data.descricao || null,
+    origem: data.origem || null,
+    nif: data.nif || null,
+    gamaMax: data.gamaMax || null,
+    setorAtividade: data.setorAtividade || null,
+    dataEnvioComercial: data.dataEnvioComercial
+      ? new Date(data.dataEnvioComercial).toISOString()
+      : null,
+    dataUltimoContacto: data.dataUltimoContacto
+      ? new Date(data.dataUltimoContacto).toISOString()
+      : null,
+  });
+
   const onSubmit = async (data: LeadFormValues) => {
     try {
-      const cleanData = {
-        ...data,
-        telefone: data.telefone || null,
-        empresa: data.empresa || null,
-        descricao: data.descricao || null,
-        origem: data.origem || null,
-        nif: data.nif || null,
-        gamaMax: data.gamaMax || null,
-        setorAtividade: data.setorAtividade || null,
-        dataEnvioComercial: data.dataEnvioComercial
-          ? new Date(data.dataEnvioComercial).toISOString()
-          : null,
-        dataUltimoContacto: data.dataUltimoContacto
-          ? new Date(data.dataUltimoContacto).toISOString()
-          : null,
-      };
-
+      const cleanData = buildCleanData(data);
       if (isEdit && leadId) {
         await updateMutation.mutateAsync({ id: leadId, data: cleanData });
+        toast.success("Alterações guardadas com sucesso.");
       } else {
-        await createMutation.mutateAsync({ data: cleanData });
+        const created = await createMutation.mutateAsync({ data: cleanData });
+        setLocation(`/leads/${(created as any).id}`);
       }
-      setLocation("/leads");
     } catch (error) {
       console.error("Erro ao guardar:", error);
-      alert("Ocorreu um erro ao guardar a lead.");
+      toast.error("Ocorreu um erro ao guardar a lead.");
+    }
+  };
+
+  const handleSendToComercial = async () => {
+    if (!leadId || !selectedComercial) return;
+    const now = new Date().toISOString().slice(0, 16);
+    form.setValue("status", "atribuida");
+    form.setValue("dataEnvioComercial", now);
+    const currentData = form.getValues();
+    const cleanData = buildCleanData({ ...currentData, status: "atribuida", dataEnvioComercial: now });
+    try {
+      await updateMutation.mutateAsync({ id: leadId, data: cleanData });
+      const mailtoUrl = buildMailtoLink(
+        {
+          nome: currentData.nome,
+          email: currentData.email,
+          telefone: currentData.telefone,
+          empresa: currentData.empresa,
+          setorAtividade: currentData.setorAtividade,
+          gamaMax: currentData.gamaMax,
+          descricao: currentData.descricao,
+          dataEntrada: leadData?.dataEntrada as string | undefined,
+          dataEnvioComercial: now,
+        },
+        selectedComercial.email,
+        selectedComercial.nome
+      );
+      window.open(mailtoUrl, "_blank");
+      toast.success(`Lead enviada para ${selectedComercial.nome} — estado atualizado para Atribuída.`);
+    } catch {
+      toast.error("Erro ao guardar antes do envio.");
     }
   };
 
@@ -742,32 +776,25 @@ export default function LeadForm() {
               )}
 
               {isEdit && selectedComercial && (
-                <a
-                  href={buildMailtoLink(
-                    {
-                      nome: form.watch("nome"),
-                      email: form.watch("email"),
-                      telefone: form.watch("telefone"),
-                      empresa: form.watch("empresa"),
-                      setorAtividade: form.watch("setorAtividade"),
-                      gamaMax: watchedGamaMax,
-                      descricao: form.watch("descricao"),
-                      dataEntrada: leadData?.dataEntrada as string | undefined,
-                      dataEnvioComercial: form.watch("dataEnvioComercial"),
-                    },
-                    selectedComercial.email,
-                    selectedComercial.nome
-                  )}
+                <button
+                  type="button"
+                  onClick={handleSendToComercial}
+                  disabled={updateMutation.isPending}
+                  title={`Guardar e enviar para ${selectedComercial.nome} (${selectedComercial.email})`}
                   className={cn(
                     "px-5 py-3 rounded-xl font-semibold flex items-center gap-2 transition-all duration-200",
                     "bg-emerald-600 text-white shadow-lg shadow-emerald-600/25",
-                    "hover:bg-emerald-700 hover:shadow-xl hover:shadow-emerald-600/30 hover:-translate-y-0.5"
+                    "hover:bg-emerald-700 hover:shadow-xl hover:shadow-emerald-600/30 hover:-translate-y-0.5",
+                    "disabled:opacity-50 disabled:cursor-not-allowed"
                   )}
-                  title={`Enviar lead por email para ${selectedComercial.nome} (${selectedComercial.email})`}
                 >
-                  <Send className="w-4 h-4" />
+                  {updateMutation.isPending ? (
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
                   Enviar ao Comercial
-                </a>
+                </button>
               )}
             </div>
             <div className="flex items-center gap-4">
