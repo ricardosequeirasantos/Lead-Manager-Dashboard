@@ -270,7 +270,7 @@ function buildMailtoLink(lead: {
     `━━━━━━━━━━━━━━━━━━━━━━━━\n\n` +
     `Por favor, entra em contacto o mais brevemente possível.\n\nCumprimentos`
   );
-  return `mailto:${comercialEmail}?subject=${subject}&body=${body}`;
+  return `mailto:${comercialEmail}?cc=duarte.freitas%40anturio.com&subject=${subject}&body=${body}`;
 }
 
 function NifField({ nifValue, empresaValue, form }: { nifValue: string; empresaValue: string; form: ReturnType<typeof useForm<LeadFormValues>> }) {
