@@ -83,6 +83,13 @@ export default function ConsultaPage() {
     const edits = editedLeads[leadId];
     if (!edits) return;
 
+    if (edits.status === "perdida") {
+      const confirmed = window.confirm(
+        "Ao marcar esta lead como \"Perdida\", ela será arquivada e deixará de aparecer na sua lista.\n\nTem a certeza?"
+      );
+      if (!confirmed) return;
+    }
+
     setSavingId(leadId);
     try {
       const body: Record<string, any> = {};
@@ -99,21 +106,32 @@ export default function ConsultaPage() {
 
       if (!res.ok) throw new Error("Erro ao guardar");
 
-      setData((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          leads: prev.leads.map((l) => {
-            if (l.id !== leadId) return l;
-            const updated = { ...l };
-            if (edits.status !== undefined) updated.status = edits.status;
-            if (edits.dataUltimoContacto !== undefined) {
-              updated.dataUltimoContacto = edits.dataUltimoContacto || null;
-            }
-            return updated;
-          }),
-        };
-      });
+      if (edits.status === "perdida") {
+        setData((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            leads: prev.leads.filter((l) => l.id !== leadId),
+          };
+        });
+        setExpandedId(null);
+      } else {
+        setData((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            leads: prev.leads.map((l) => {
+              if (l.id !== leadId) return l;
+              const updated = { ...l };
+              if (edits.status !== undefined) updated.status = edits.status;
+              if (edits.dataUltimoContacto !== undefined) {
+                updated.dataUltimoContacto = edits.dataUltimoContacto || null;
+              }
+              return updated;
+            }),
+          };
+        });
+      }
 
       setEditedLeads((prev) => {
         const next = { ...prev };
@@ -121,8 +139,10 @@ export default function ConsultaPage() {
         return next;
       });
 
-      setSavedId(leadId);
-      setTimeout(() => setSavedId(null), 2000);
+      setSavedId(edits.status === "perdida" ? null : leadId);
+      if (edits.status !== "perdida") {
+        setTimeout(() => setSavedId(null), 2000);
+      }
     } catch {
       alert("Erro ao guardar as alterações. Tente novamente.");
     } finally {

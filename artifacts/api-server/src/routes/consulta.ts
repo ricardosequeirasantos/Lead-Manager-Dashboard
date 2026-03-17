@@ -95,6 +95,9 @@ router.patch("/consulta/:token/leads/:leadId", async (req, res) => {
         return res.status(400).json({ error: "Estado inválido." });
       }
       updateData.status = status;
+      if (status === "perdida") {
+        updateData.arquivada = true;
+      }
     }
     if (dataUltimoContacto !== undefined) {
       if (dataUltimoContacto) {
