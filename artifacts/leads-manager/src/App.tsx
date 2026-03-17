@@ -13,6 +13,7 @@ import ComerciaisList from "@/pages/comerciais/index";
 import ArquivadasPage from "@/pages/arquivadas";
 import LoginPage from "@/pages/login";
 import UtilizadoresPage from "@/pages/utilizadores";
+import AnaliticaPage from "@/pages/analitica";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -59,6 +60,7 @@ function ProtectedRoutes() {
       <Route path="/leads/:id" component={LeadForm} />
       <Route path="/comerciais" component={ComerciaisList} />
       <Route path="/arquivadas" component={ArquivadasPage} />
+      <Route path="/analitica" component={AnaliticaPage} />
       {isAdmin && <Route path="/utilizadores" component={UtilizadoresPage} />}
       <Route component={NotFound} />
     </Switch>

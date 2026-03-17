@@ -1,6 +1,6 @@
 import { ReactNode, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Users, UserCircle, Bell, Search, Menu, X, Plus, Archive, ShieldCheck, LogOut } from "lucide-react";
+import { LayoutDashboard, Users, UserCircle, Bell, Search, Menu, X, Plus, Archive, ShieldCheck, LogOut, BarChart2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
 
@@ -16,6 +16,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
     { href: "/leads", label: "Gestão de Leads", icon: Users },
+    { href: "/analitica", label: "Analítica", icon: BarChart2 },
     { href: "/comerciais", label: "Comerciais", icon: UserCircle },
     { href: "/arquivadas", label: "Leads Arquivadas", icon: Archive },
     ...(isAdmin ? [{ href: "/utilizadores", label: "Utilizadores", icon: ShieldCheck }] : []),
