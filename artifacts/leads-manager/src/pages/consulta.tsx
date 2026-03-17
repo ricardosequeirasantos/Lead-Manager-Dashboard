@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams } from "wouter";
 import { AnturioLogo } from "@/components/AnturioLogo";
 import { getLeadStatusColor, getStatusLabel, formatDate, cn } from "@/lib/utils";
-import { Mail, Phone, Building2, FileText, Calendar, Tag } from "lucide-react";
+import { Mail, Phone, Building2, FileText, Calendar, Tag, Save, CheckCircle, Loader2 } from "lucide-react";
 
 interface ConsultaLead {
   id: number;
@@ -32,15 +32,28 @@ interface ConsultaData {
   leads: ConsultaLead[];
 }
 
+const statusOptions = [
+  { value: "nova", label: "Nova" },
+  { value: "atribuida", label: "Atribuída" },
+  { value: "contactada", label: "Contactada" },
+  { value: "potencial", label: "Potencial" },
+  { value: "convertida", label: "Convertida" },
+  { value: "perdida", label: "Perdida" },
+];
+
 export default function ConsultaPage() {
   const { token } = useParams<{ token: string }>();
   const [data, setData] = useState<ConsultaData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [savingId, setSavingId] = useState<number | null>(null);
+  const [savedId, setSavedId] = useState<number | null>(null);
+  const [editedLeads, setEditedLeads] = useState<Record<number, { status?: string; dataUltimoContacto?: string }>>({});
+
+  const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
 
   useEffect(() => {
-    const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
     fetch(`${baseUrl}/api/consulta/${token}`, { credentials: "include" })
       .then((r) => {
         if (!r.ok) throw new Error("Link inválido ou expirado.");
@@ -50,6 +63,86 @@ export default function ConsultaPage() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [token]);
+
+  const handleFieldChange = (leadId: number, field: "status" | "dataUltimoContacto", value: string) => {
+    setEditedLeads((prev) => ({
+      ...prev,
+      [leadId]: { ...prev[leadId], [field]: value },
+    }));
+  };
+
+  const hasChanges = (lead: ConsultaLead) => {
+    const edits = editedLeads[lead.id];
+    if (!edits) return false;
+    const statusChanged = edits.status !== undefined && edits.status !== lead.status;
+    const dateChanged = edits.dataUltimoContacto !== undefined &&
+      edits.dataUltimoContacto !== toLocalDatetime(lead.dataUltimoContacto);
+    return statusChanged || dateChanged;
+  };
+
+  const handleSave = async (leadId: number) => {
+    const edits = editedLeads[leadId];
+    if (!edits) return;
+
+    setSavingId(leadId);
+    try {
+      const body: Record<string, any> = {};
+      if (edits.status !== undefined) body.status = edits.status;
+      if (edits.dataUltimoContacto !== undefined) {
+        body.dataUltimoContacto = edits.dataUltimoContacto || null;
+      }
+
+      const res = await fetch(`${baseUrl}/api/consulta/${token}/leads/${leadId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) throw new Error("Erro ao guardar");
+
+      setData((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          leads: prev.leads.map((l) => {
+            if (l.id !== leadId) return l;
+            const updated = { ...l };
+            if (edits.status !== undefined) updated.status = edits.status;
+            if (edits.dataUltimoContacto !== undefined) {
+              updated.dataUltimoContacto = edits.dataUltimoContacto || null;
+            }
+            return updated;
+          }),
+        };
+      });
+
+      setEditedLeads((prev) => {
+        const next = { ...prev };
+        delete next[leadId];
+        return next;
+      });
+
+      setSavedId(leadId);
+      setTimeout(() => setSavedId(null), 2000);
+    } catch {
+      alert("Erro ao guardar as alterações. Tente novamente.");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const getCurrentStatus = (lead: ConsultaLead) =>
+    editedLeads[lead.id]?.status ?? lead.status;
+
+  const toLocalDatetime = (iso: string | null) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    const pad = (n: number) => n.toString().padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  const getCurrentDate = (lead: ConsultaLead) =>
+    editedLeads[lead.id]?.dataUltimoContacto ?? toLocalDatetime(lead.dataUltimoContacto);
 
   if (loading) {
     return (
@@ -130,10 +223,10 @@ export default function ConsultaPage() {
                   <span
                     className={cn(
                       "inline-flex px-2.5 py-1 rounded-full text-xs font-bold border shadow-sm whitespace-nowrap shrink-0",
-                      getLeadStatusColor(lead.status)
+                      getLeadStatusColor(getCurrentStatus(lead))
                     )}
                   >
-                    {getStatusLabel(lead.status)}
+                    {getStatusLabel(getCurrentStatus(lead))}
                   </span>
                   <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
                     {formatDate(lead.dataEntrada)}
@@ -142,6 +235,58 @@ export default function ConsultaPage() {
 
                 {expandedId === lead.id && (
                   <div className="px-4 pb-4 pt-2 border-t border-border/30 bg-muted/20 animate-in fade-in duration-200">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Estado da Lead</label>
+                        <select
+                          value={getCurrentStatus(lead)}
+                          onChange={(e) => handleFieldChange(lead.id, "status", e.target.value)}
+                          className={cn(
+                            "w-full px-3 py-2 rounded-lg bg-background border-2 text-sm font-medium transition-all outline-none",
+                            hasChanges(lead) ? "border-primary/50 ring-2 ring-primary/10" : "border-border/50"
+                          )}
+                        >
+                          {statusOptions.map((opt) => (
+                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Data do Último Contacto</label>
+                        <input
+                          type="datetime-local"
+                          value={getCurrentDate(lead)}
+                          onChange={(e) => handleFieldChange(lead.id, "dataUltimoContacto", e.target.value)}
+                          className={cn(
+                            "w-full px-3 py-2 rounded-lg bg-background border-2 text-sm transition-all outline-none",
+                            hasChanges(lead) ? "border-primary/50 ring-2 ring-primary/10" : "border-border/50"
+                          )}
+                        />
+                      </div>
+                    </div>
+
+                    {hasChanges(lead) && (
+                      <div className="mb-4">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleSave(lead.id); }}
+                          disabled={savingId === lead.id}
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 shadow-md shadow-primary/20 transition-all disabled:opacity-60"
+                        >
+                          {savingId === lead.id ? (
+                            <><Loader2 className="w-4 h-4 animate-spin" /> A guardar...</>
+                          ) : (
+                            <><Save className="w-4 h-4" /> Guardar Alterações</>
+                          )}
+                        </button>
+                      </div>
+                    )}
+
+                    {savedId === lead.id && (
+                      <div className="mb-4 flex items-center gap-2 text-sm text-green-600 font-medium">
+                        <CheckCircle className="w-4 h-4" /> Alterações guardadas com sucesso!
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                       {lead.nif && (
                         <div className="flex items-center gap-2">
@@ -218,13 +363,6 @@ export default function ConsultaPage() {
                           <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
                           <span className="text-muted-foreground">Enviada em:</span>
                           <span className="font-medium text-foreground">{formatDate(lead.dataEnvioComercial)}</span>
-                        </div>
-                      )}
-                      {lead.dataUltimoContacto && (
-                        <div className="flex items-center gap-2">
-                          <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
-                          <span className="text-muted-foreground">Últ. contacto:</span>
-                          <span className="font-medium text-foreground">{formatDate(lead.dataUltimoContacto)}</span>
                         </div>
                       )}
                     </div>
