@@ -3,7 +3,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { useLeads, useDeleteLead, useArquivarLead } from "@/hooks/use-leads";
 import { useComerciais } from "@/hooks/use-comerciais";
 import { Link, useLocation } from "wouter";
-import { Plus, Search, Filter, Edit2, Trash2, Mail, Phone, Archive, ArchiveRestore, Eye, FileSpreadsheet } from "lucide-react";
+import { Plus, Search, Filter, Edit2, Trash2, Mail, Phone, Archive, ArchiveRestore, Eye, FileSpreadsheet, ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
 import { getLeadStatusColor, getStatusLabel, formatDate, cn } from "@/lib/utils";
 import type { ListLeadsParams } from "@workspace/api-client-react/src/generated/api.schemas";
 import { useAuth } from "@/contexts/auth-context";
@@ -14,7 +14,25 @@ export default function LeadsList() {
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
   const [comercialFilter, setComercialFilter] = useState<number | undefined>(undefined);
   const [mostrarArquivadas, setMostrarArquivadas] = useState(false);
+  const [sortCol, setSortCol] = useState<string | null>(null);
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const { isAdmin } = useAuth();
+
+  const handleSort = (col: string) => {
+    if (sortCol === col) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortCol(col);
+      setSortDir("asc");
+    }
+  };
+
+  const SortIcon = ({ col }: { col: string }) => {
+    if (sortCol !== col) return <ChevronsUpDown className="w-3.5 h-3.5 opacity-40" />;
+    return sortDir === "asc"
+      ? <ChevronUp className="w-3.5 h-3.5 text-primary" />
+      : <ChevronDown className="w-3.5 h-3.5 text-primary" />;
+  };
 
   const params: ListLeadsParams = {
     status: statusFilter as any,
@@ -43,9 +61,30 @@ export default function LeadsList() {
     setLocation(`/leads/${id}`);
   };
 
-  const leadsVisiveis = mostrarArquivadas
+  const leadsBase = mostrarArquivadas
     ? leads
     : leads?.filter((l) => !l.arquivada);
+
+  const leadsVisiveis = (() => {
+    if (!leadsBase || !sortCol) return leadsBase;
+    return [...leadsBase].sort((a, b) => {
+      let va: string | number = "";
+      let vb: string | number = "";
+      if (sortCol === "nome") { va = a.nome?.toLowerCase() ?? ""; vb = b.nome?.toLowerCase() ?? ""; }
+      else if (sortCol === "empresa") { va = (a.empresa ?? "").toLowerCase(); vb = (b.empresa ?? "").toLowerCase(); }
+      else if (sortCol === "potencial") {
+        const toN = (l: typeof a) => { const r = ((l as any).gamaMax || "").replace(/[€\s.]/g, "").replace(",", "."); const n = parseFloat(r); return isNaN(n) ? -1 : n; };
+        va = toN(a); vb = toN(b);
+      }
+      else if (sortCol === "status") { va = a.status ?? ""; vb = b.status ?? ""; }
+      else if (sortCol === "comercial") { va = (a.comercialNome ?? "").toLowerCase(); vb = (b.comercialNome ?? "").toLowerCase(); }
+      else if (sortCol === "entrada") { va = a.dataEntrada ? new Date(a.dataEntrada).getTime() : 0; vb = b.dataEntrada ? new Date(b.dataEntrada).getTime() : 0; }
+      else if (sortCol === "contacto") { va = a.dataUltimoContacto ? new Date(a.dataUltimoContacto).getTime() : 0; vb = b.dataUltimoContacto ? new Date(b.dataUltimoContacto).getTime() : 0; }
+      if (va < vb) return sortDir === "asc" ? -1 : 1;
+      if (va > vb) return sortDir === "asc" ? 1 : -1;
+      return 0;
+    });
+  })();
 
   const arquivadasCount = leads?.filter((l) => l.arquivada).length ?? 0;
 
@@ -192,13 +231,26 @@ export default function LeadsList() {
           <table className="w-full text-sm text-left">
             <thead className="bg-muted/30 text-muted-foreground uppercase text-xs tracking-wider">
               <tr>
-                <th className="px-6 py-4 font-medium">Contacto</th>
-                <th className="px-6 py-4 font-medium">Empresa / Setor</th>
-                <th className="px-6 py-4 font-medium">Potencial</th>
-                <th className="px-6 py-4 font-medium">Estado</th>
-                <th className="px-6 py-4 font-medium">Comercial</th>
-                <th className="px-6 py-4 font-medium">Entrada</th>
-                <th className="px-6 py-4 font-medium">Últ. Contacto</th>
+                {[
+                  { key: "nome", label: "Contacto" },
+                  { key: "empresa", label: "Empresa / Setor" },
+                  { key: "potencial", label: "Potencial" },
+                  { key: "status", label: "Estado" },
+                  { key: "comercial", label: "Comercial" },
+                  { key: "entrada", label: "Entrada" },
+                  { key: "contacto", label: "Últ. Contacto" },
+                ].map(({ key, label }) => (
+                  <th
+                    key={key}
+                    className="px-6 py-4 font-medium cursor-pointer select-none hover:text-foreground transition-colors"
+                    onClick={() => handleSort(key)}
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      {label}
+                      <SortIcon col={key} />
+                    </span>
+                  </th>
+                ))}
                 <th className="px-6 py-4 font-medium text-right">Ações</th>
               </tr>
             </thead>
