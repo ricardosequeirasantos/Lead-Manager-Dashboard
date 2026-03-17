@@ -64,9 +64,19 @@ JWT-based auth with httpOnly cookies (`auth_token`, 7-day expiry).
 Each commercial has a unique `token_consulta` (MD5 hash, auto-generated) in the `comerciais` table. This enables a public, no-auth-required page where comerciais can view their assigned leads.
 
 - **API**: `GET /api/consulta/:token` — mounted before `requireAuth` in `routes/index.ts`; returns `{ comercial, leads }` (only non-archived leads)
-- **Frontend**: `/consulta/:token` — public route in `App.tsx` (bypasses auth guard); page at `src/pages/consulta.tsx`
+- **API**: `PATCH /api/consulta/:token/leads/:leadId` — allows comercial to update `status` and `dataUltimoContacto` via consultation token (validates lead ownership)
+- **Frontend**: `/consulta/:token` — public route in `App.tsx` (bypasses auth guard); page at `src/pages/consulta.tsx`; comercial can edit lead status and last contact date inline
 - **Copy link button**: visible only to admin users on the comerciais page; `tokenConsulta` field is only returned from `GET /comerciais` for admin role
 - **Backend route**: `artifacts/api-server/src/routes/consulta.ts`
+
+## Potencial (Lead Potential)
+
+Calculated automatically from `volumeNegocios` field (replaced old gamaMax-based logic):
+- **< 500K** → Potencial Baixo (orange badge)
+- **500K a 1M** → Bom Potencial (blue badge)
+- **> 1M** → Excelente (green badge)
+
+Shared utility: `getPotencialFromVolume()` in `artifacts/leads-manager/src/lib/utils.ts` — used in table, form, Excel export, analytics, email, and consultation page.
 
 ## Packages
 

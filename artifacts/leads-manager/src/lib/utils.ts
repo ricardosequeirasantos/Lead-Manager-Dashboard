@@ -43,6 +43,40 @@ export function getLeadStatusColor(status: string, diasSemContacto?: number | nu
   }
 }
 
+export type PotencialLevel = "baixo" | "bom" | "excelente" | null;
+
+export function getPotencialFromVolume(volumeNegocios: string | null | undefined): PotencialLevel {
+  if (!volumeNegocios) return null;
+  const v = volumeNegocios.toLowerCase();
+  if (/acima\s*de\s*1/i.test(volumeNegocios) || /mais\s*de\s*1/i.test(volumeNegocios) || /superior\s*a\s*1/i.test(volumeNegocios)) return "excelente";
+  if (/500\s*k?\s*a\s*1/i.test(volumeNegocios) || /de\s*500.*1/i.test(volumeNegocios)) return "bom";
+  if (/0\s*a\s*500/i.test(volumeNegocios) || /abaixo.*500/i.test(volumeNegocios) || /menos.*500/i.test(volumeNegocios) || /até.*500/i.test(volumeNegocios) || /inferior.*500/i.test(volumeNegocios)) return "baixo";
+  const raw = volumeNegocios.replace(/[€\s.]/g, "").replace(",", ".").replace(/k$/i, "000").replace(/m$/i, "000000");
+  const n = parseFloat(raw);
+  if (isNaN(n)) return null;
+  if (n > 1000000) return "excelente";
+  if (n >= 500000) return "bom";
+  return "baixo";
+}
+
+export function getPotencialLabel(potencial: PotencialLevel): string {
+  switch (potencial) {
+    case "excelente": return "Excelente";
+    case "bom": return "Bom Potencial";
+    case "baixo": return "Potencial Baixo";
+    default: return "";
+  }
+}
+
+export function getPotencialOrder(potencial: PotencialLevel): number {
+  switch (potencial) {
+    case "excelente": return 3;
+    case "bom": return 2;
+    case "baixo": return 1;
+    default: return 0;
+  }
+}
+
 export function getStatusLabel(status: string) {
   const map: Record<string, string> = {
     'nova': 'Nova',

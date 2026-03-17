@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams } from "wouter";
 import { AnturioLogo } from "@/components/AnturioLogo";
-import { getLeadStatusColor, getStatusLabel, formatDate, cn } from "@/lib/utils";
+import { getLeadStatusColor, getStatusLabel, formatDate, cn, getPotencialFromVolume } from "@/lib/utils";
 import { Mail, Phone, Building2, FileText, Calendar, Tag, Save, CheckCircle, Loader2 } from "lucide-react";
 
 interface ConsultaLead {
@@ -11,7 +11,6 @@ interface ConsultaLead {
   telefone: string | null;
   empresa: string | null;
   nif: string | null;
-  gamaMax: string | null;
   setorAtividade: string | null;
   volumeNegocios: string | null;
   numTrabalhadores: string | null;
@@ -302,18 +301,18 @@ export default function ConsultaPage() {
                           <span className="font-medium text-foreground">{lead.setorAtividade}</span>
                         </div>
                       )}
-                      {lead.gamaMax && (
-                        <div className="flex items-center gap-2">
-                          <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
-                          <span className="text-muted-foreground">Gama Máx:</span>
-                          <span className="font-medium text-foreground">{lead.gamaMax}</span>
-                        </div>
-                      )}
                       {lead.volumeNegocios && (
                         <div className="flex items-center gap-2">
                           <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
                           <span className="text-muted-foreground">Vol. Negócios:</span>
                           <span className="font-medium text-foreground">{lead.volumeNegocios}</span>
+                          {(() => {
+                            const pot = getPotencialFromVolume(lead.volumeNegocios);
+                            if (pot === "excelente") return <span className="ml-2 text-xs font-semibold text-green-600">🌟 Excelente</span>;
+                            if (pot === "bom") return <span className="ml-2 text-xs font-semibold text-blue-600">✅ Bom Potencial</span>;
+                            if (pot === "baixo") return <span className="ml-2 text-xs font-semibold text-orange-500">⚠️ Potencial Baixo</span>;
+                            return null;
+                          })()}
                         </div>
                       )}
                       {lead.numTrabalhadores && (

@@ -4,7 +4,7 @@ import { useLeads, useDeleteLead, useArquivarLead } from "@/hooks/use-leads";
 import { useComerciais } from "@/hooks/use-comerciais";
 import { Link, useLocation, useSearch } from "wouter";
 import { Plus, Search, Filter, Edit2, Trash2, Mail, Phone, Archive, ArchiveRestore, Eye, FileSpreadsheet, ChevronUp, ChevronDown, ChevronsUpDown, X } from "lucide-react";
-import { getLeadStatusColor, getStatusLabel, formatDate, cn } from "@/lib/utils";
+import { getLeadStatusColor, getStatusLabel, formatDate, cn, getPotencialFromVolume, getPotencialLabel, getPotencialOrder } from "@/lib/utils";
 import type { ListLeadsParams } from "@workspace/api-client-react/src/generated/api.schemas";
 import { useAuth } from "@/contexts/auth-context";
 import * as XLSX from "xlsx";
@@ -91,8 +91,8 @@ export default function LeadsList() {
       if (sortCol === "nome") { va = a.nome?.toLowerCase() ?? ""; vb = b.nome?.toLowerCase() ?? ""; }
       else if (sortCol === "empresa") { va = (a.empresa ?? "").toLowerCase(); vb = (b.empresa ?? "").toLowerCase(); }
       else if (sortCol === "potencial") {
-        const toN = (l: typeof a) => { const r = ((l as any).gamaMax || "").replace(/[€\s.]/g, "").replace(",", "."); const n = parseFloat(r); return isNaN(n) ? -1 : n; };
-        va = toN(a); vb = toN(b);
+        va = getPotencialOrder(getPotencialFromVolume((a as any).volumeNegocios));
+        vb = getPotencialOrder(getPotencialFromVolume((b as any).volumeNegocios));
       }
       else if (sortCol === "status") { va = a.status ?? ""; vb = b.status ?? ""; }
       else if (sortCol === "comercial") { va = (a.comercialNome ?? "").toLowerCase(); vb = (b.comercialNome ?? "").toLowerCase(); }
@@ -122,13 +122,8 @@ export default function LeadsList() {
         "Telefone": (l as any).telefone || "",
         "Empresa": l.empresa || "",
         "Setor de Atividade": (l as any).setorAtividade || "",
-        "Gama Máxima": (l as any).gamaMax || "",
-        "Potencial": (() => {
-          const raw = ((l as any).gamaMax || "").replace(/[€\s.]/g, "").replace(",", ".");
-          const n = parseFloat(raw);
-          return isNaN(n) ? "" : n >= 10000 ? "Elevado" : "Fraco";
-        })(),
         "Volume de Negócios": (l as any).volumeNegocios || "",
+        "Potencial": getPotencialLabel(getPotencialFromVolume((l as any).volumeNegocios)),
         "N.º Trabalhadores": (l as any).numTrabalhadores || "",
         "Salários Internos": (l as any).processarSalarios || "",
         "Contabilidade Interna": (l as any).contabilidadeInterna || "",
@@ -382,21 +377,26 @@ export default function LeadsList() {
                     </td>
                     <td className="px-3 py-3">
                       {(() => {
-                        const raw = ((lead as any).gamaMax || "").replace(/[€\s.]/g, "").replace(",", ".");
-                        const n = parseFloat(raw);
-                        if (isNaN(n)) return <span className="text-muted-foreground">—</span>;
-                        return n >= 10000 ? (
+                        const pot = getPotencialFromVolume((lead as any).volumeNegocios);
+                        if (!pot) return <span className="text-muted-foreground">—</span>;
+                        if (pot === "excelente") return (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                            ✅ Elevado
+                            🌟 Excelente
                           </span>
-                        ) : (
+                        );
+                        if (pot === "bom") return (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
+                            ✅ Bom Potencial
+                          </span>
+                        );
+                        return (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">
-                            ⚠️ Fraco
+                            ⚠️ Potencial Baixo
                           </span>
                         );
                       })()}
-                      {(lead as any).gamaMax && (
-                        <div className="text-xs text-muted-foreground mt-0.5 truncate">{(lead as any).gamaMax}</div>
+                      {(lead as any).volumeNegocios && (
+                        <div className="text-xs text-muted-foreground mt-0.5 truncate">{(lead as any).volumeNegocios}</div>
                       )}
                     </td>
                     <td className="px-3 py-3">

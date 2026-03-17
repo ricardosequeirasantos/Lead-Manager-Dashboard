@@ -7,7 +7,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowLeft, Save, Building2, User, Mail, Phone, Clock, FileText, ClipboardPaste, X, Wand2, CheckCircle, Send, Archive, ArchiveRestore, ExternalLink, ShieldCheck, ShieldX, Euro, TrendingUp, TrendingDown, Eye } from "lucide-react";
-import { cn, formatDate } from "@/lib/utils";
+import { cn, formatDate, getPotencialFromVolume } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
 import { toast } from "sonner";
 
@@ -291,13 +291,6 @@ function parseEmailText(text: string): ParsedLead {
   return result;
 }
 
-function calcPotencial(gamaMax: string | null | undefined): "elevado" | "fraco" | null {
-  if (!gamaMax) return null;
-  const raw = gamaMax.replace(/[€\s.]/g, "").replace(",", ".");
-  const n = parseFloat(raw);
-  if (isNaN(n)) return null;
-  return n >= 10000 ? "elevado" : "fraco";
-}
 
 function buildMailtoLink(lead: {
   nome: string;
@@ -316,8 +309,8 @@ function buildMailtoLink(lead: {
   dataEntrada?: string | null;
   dataEnvioComercial?: string | null;
 }, comercialEmail: string, comercialNome: string): string {
-  const potencial = calcPotencial(lead.gamaMax);
-  const potencialLabel = potencial === "elevado" ? "Elevado ✅" : potencial === "fraco" ? "Fraco ⚠️" : null;
+  const potencial = getPotencialFromVolume(lead.volumeNegocios);
+  const potencialLabel = potencial === "excelente" ? "Excelente 🌟" : potencial === "bom" ? "Bom Potencial ✅" : potencial === "baixo" ? "Potencial Baixo ⚠️" : null;
 
   const subject = encodeURIComponent(`Lead: ${lead.nome}${lead.empresa ? ` — ${lead.empresa}` : ""}`);
   const body = encodeURIComponent(
@@ -328,9 +321,8 @@ function buildMailtoLink(lead: {
     (lead.telefone ? `📞 Telefone: ${lead.telefone}\n` : "") +
     (lead.empresa ? `🏢 Empresa: ${lead.empresa}\n` : "") +
     (lead.setorAtividade ? `🏭 Setor de Atividade: ${lead.setorAtividade}\n` : "") +
-    (lead.gamaMax ? `💶 Gama Máxima: ${lead.gamaMax}\n` : "") +
-    (potencialLabel ? `📊 Potencial: ${potencialLabel}\n` : "") +
     (lead.volumeNegocios ? `💰 Volume de Negócios: ${lead.volumeNegocios}\n` : "") +
+    (potencialLabel ? `📊 Potencial: ${potencialLabel}\n` : "") +
     (lead.numTrabalhadores ? `👥 N.º Trabalhadores: ${lead.numTrabalhadores}\n` : "") +
     (lead.processarSalarios ? `💳 Salários Internos: ${lead.processarSalarios}\n` : "") +
     (lead.contabilidadeInterna ? `📑 Contabilidade Interna: ${lead.contabilidadeInterna}\n` : "") +
@@ -497,16 +489,8 @@ export default function LeadForm() {
 
   const watchedEmpresa = useWatch({ control: form.control, name: "empresa" }) || "";
   const watchedNif = useWatch({ control: form.control, name: "nif" }) || "";
-  const watchedGamaMax = useWatch({ control: form.control, name: "gamaMax" }) || "";
-
-  const gamaMaxNumerico = (() => {
-    const raw = watchedGamaMax.replace(/[€\s.]/g, "").replace(",", ".");
-    const n = parseFloat(raw);
-    return isNaN(n) ? null : n;
-  })();
-  const gamaMaxPotencial = gamaMaxNumerico !== null
-    ? gamaMaxNumerico >= 10000 ? "elevado" : "fraco"
-    : null;
+  const watchedVolumeNegocios = useWatch({ control: form.control, name: "volumeNegocios" }) || "";
+  const volumePotencial = getPotencialFromVolume(watchedVolumeNegocios);
 
   const handleEmailParse = () => {
     const parsed = parseEmailText(emailText);
@@ -747,40 +731,37 @@ export default function LeadForm() {
                 />
               </InputWrapper>
 
-              <div className="space-y-1">
-                <label className="text-sm font-semibold text-foreground/80 flex items-center gap-1.5">
-                  <Euro className="w-4 h-4 text-muted-foreground" /> Gama Máxima
-                </label>
-                <input
-                  {...form.register("gamaMax")}
-                  className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
-                  placeholder="Ex: 15000 ou 15k"
-                />
-                {gamaMaxPotencial === "elevado" && (
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-green-600 mt-1">
-                    <TrendingUp className="w-3.5 h-3.5" /> Potencial Elevado (≥ 10 000 €)
-                  </p>
-                )}
-                {gamaMaxPotencial === "fraco" && (
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-orange-500 mt-1">
-                    <TrendingDown className="w-3.5 h-3.5" /> Potencial Fraco (&lt; 10 000 €)
-                  </p>
-                )}
-              </div>
-
               <div className="md:col-span-2 pt-6 pb-4 border-b border-border/50 mb-2 mt-4">
                 <h3 className="text-lg font-display font-semibold text-foreground flex items-center gap-2">
                   <Building2 className="w-5 h-5 text-primary" /> Dados do Typeform
                 </h3>
               </div>
 
-              <InputWrapper label="Volume de Negócios" error={form.formState.errors.volumeNegocios}>
+              <div className="space-y-1">
+                <label className="text-sm font-semibold text-foreground/80 flex items-center gap-1.5">
+                  <Euro className="w-4 h-4 text-muted-foreground" /> Volume de Negócios
+                </label>
                 <input
                   {...form.register("volumeNegocios")}
                   className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
                   placeholder="Ex: 0 a 500k"
                 />
-              </InputWrapper>
+                {volumePotencial === "excelente" && (
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-green-600 mt-1">
+                    <TrendingUp className="w-3.5 h-3.5" /> Excelente (&gt; 1M)
+                  </p>
+                )}
+                {volumePotencial === "bom" && (
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 mt-1">
+                    <TrendingUp className="w-3.5 h-3.5" /> Bom Potencial (500K a 1M)
+                  </p>
+                )}
+                {volumePotencial === "baixo" && (
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-orange-500 mt-1">
+                    <TrendingDown className="w-3.5 h-3.5" /> Potencial Baixo (&lt; 500K)
+                  </p>
+                )}
+              </div>
 
               <InputWrapper label="N.º de Trabalhadores" error={form.formState.errors.numTrabalhadores}>
                 <input
@@ -1082,12 +1063,6 @@ export default function LeadForm() {
                         <div className="flex gap-2">
                           <span className="font-semibold text-muted-foreground w-24 shrink-0">Setor:</span>
                           <span className="text-foreground">{parsedPreview.setorAtividade}</span>
-                        </div>
-                      )}
-                      {parsedPreview.gamaMax && (
-                        <div className="flex gap-2">
-                          <span className="font-semibold text-muted-foreground w-24 shrink-0">Gama Máx:</span>
-                          <span className="text-foreground">{parsedPreview.gamaMax}</span>
                         </div>
                       )}
                       {parsedPreview.volumeNegocios && (

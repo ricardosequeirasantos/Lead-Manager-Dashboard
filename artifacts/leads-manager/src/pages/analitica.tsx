@@ -4,7 +4,7 @@ import { useLeads } from "@/hooks/use-leads";
 import { useComerciais } from "@/hooks/use-comerciais";
 import { useLocation } from "wouter";
 import { BarChart2, PieChart as PieIcon, TrendingUp, Building2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, getPotencialFromVolume } from "@/lib/utils";
 import {
   ResponsiveContainer,
   BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell,
@@ -97,17 +97,20 @@ export default function AnaliticaPage() {
       .sort((a, b) => b.count - a.count);
   }, [activeLeads]);
 
-  // 3. Por potencial
+  // 3. Por potencial (baseado em volume de negócios)
   const potencialData = useMemo(() => {
-    let elevado = 0, fraco = 0, sem = 0;
+    let excelente = 0, bom = 0, baixo = 0, sem = 0;
     for (const l of activeLeads) {
-      const raw = ((l as any).gamaMax || "").replace(/[€\s.]/g, "").replace(",", ".");
-      const n = parseFloat(raw);
-      if (isNaN(n)) { sem++; } else if (n >= 10000) { elevado++; } else { fraco++; }
+      const pot = getPotencialFromVolume((l as any).volumeNegocios);
+      if (pot === "excelente") excelente++;
+      else if (pot === "bom") bom++;
+      else if (pot === "baixo") baixo++;
+      else sem++;
     }
     const result = [];
-    if (elevado > 0) result.push({ name: "Elevado", value: elevado, color: "#10b981" });
-    if (fraco > 0) result.push({ name: "Fraco", value: fraco, color: "#f59e0b" });
+    if (excelente > 0) result.push({ name: "Excelente", value: excelente, color: "#10b981" });
+    if (bom > 0) result.push({ name: "Bom Potencial", value: bom, color: "#3b82f6" });
+    if (baixo > 0) result.push({ name: "Potencial Baixo", value: baixo, color: "#f59e0b" });
     if (sem > 0) result.push({ name: "Sem dados", value: sem, color: "#94a3b8" });
     return result;
   }, [activeLeads]);
@@ -133,7 +136,7 @@ export default function AnaliticaPage() {
 
   // KPIs rápidos
   const totalAtivas = activeLeads.length;
-  const totalElevado = potencialData.find((p) => p.name === "Elevado")?.value ?? 0;
+  const totalExcelente = potencialData.find((p) => p.name === "Excelente")?.value ?? 0;
   const totalSetores = new Set(activeLeads.map((l) => (l as any).setorAtividade).filter(Boolean)).size;
   const totalComerciais = comerciais?.length ?? 0;
 
@@ -156,7 +159,7 @@ export default function AnaliticaPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 animate-in fade-in slide-in-from-bottom-6 duration-700">
         {[
           { label: "Leads Ativas", value: totalAtivas, bg: "from-indigo-500 to-blue-500" },
-          { label: "Potencial Elevado", value: totalElevado, bg: "from-emerald-400 to-teal-500" },
+          { label: "Potencial Excelente", value: totalExcelente, bg: "from-emerald-400 to-teal-500" },
           { label: "Setores Distintos", value: totalSetores, bg: "from-amber-400 to-orange-500" },
           { label: "Comerciais", value: totalComerciais, bg: "from-violet-500 to-purple-500" },
         ].map(({ label, value, bg }) => (
