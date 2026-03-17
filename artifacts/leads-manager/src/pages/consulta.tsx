@@ -13,6 +13,12 @@ interface ConsultaLead {
   nif: string | null;
   gamaMax: string | null;
   setorAtividade: string | null;
+  volumeNegocios: string | null;
+  numTrabalhadores: string | null;
+  processarSalarios: string | null;
+  contabilidadeInterna: string | null;
+  numUtilizadores: string | null;
+  pontosVenda: string | null;
   descricao: string | null;
   status: string;
   origem: string | null;
@@ -156,6 +162,48 @@ export default function ConsultaPage() {
                           <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
                           <span className="text-muted-foreground">Gama Máx:</span>
                           <span className="font-medium text-foreground">{lead.gamaMax}</span>
+                        </div>
+                      )}
+                      {lead.volumeNegocios && (
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                          <span className="text-muted-foreground">Vol. Negócios:</span>
+                          <span className="font-medium text-foreground">{lead.volumeNegocios}</span>
+                        </div>
+                      )}
+                      {lead.numTrabalhadores && (
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                          <span className="text-muted-foreground">Trabalhadores:</span>
+                          <span className="font-medium text-foreground">{lead.numTrabalhadores}</span>
+                        </div>
+                      )}
+                      {lead.processarSalarios && (
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                          <span className="text-muted-foreground">Salários Internos:</span>
+                          <span className="font-medium text-foreground">{lead.processarSalarios}</span>
+                        </div>
+                      )}
+                      {lead.contabilidadeInterna && (
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                          <span className="text-muted-foreground">Contabilidade:</span>
+                          <span className="font-medium text-foreground">{lead.contabilidadeInterna}</span>
+                        </div>
+                      )}
+                      {lead.numUtilizadores && (
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                          <span className="text-muted-foreground">Utilizadores:</span>
+                          <span className="font-medium text-foreground">{lead.numUtilizadores}</span>
+                        </div>
+                      )}
+                      {lead.pontosVenda && (
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                          <span className="text-muted-foreground">Pontos de Venda:</span>
+                          <span className="font-medium text-foreground">{lead.pontosVenda}</span>
                         </div>
                       )}
                       {lead.origem && (

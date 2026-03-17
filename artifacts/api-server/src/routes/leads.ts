@@ -28,6 +28,12 @@ const leadSelect = {
   nif: leadsTable.nif,
   gamaMax: leadsTable.gamaMax,
   setorAtividade: leadsTable.setorAtividade,
+  volumeNegocios: leadsTable.volumeNegocios,
+  numTrabalhadores: leadsTable.numTrabalhadores,
+  processarSalarios: leadsTable.processarSalarios,
+  contabilidadeInterna: leadsTable.contabilidadeInterna,
+  numUtilizadores: leadsTable.numUtilizadores,
+  pontosVenda: leadsTable.pontosVenda,
   descricao: leadsTable.descricao,
   status: leadsTable.status,
   origem: leadsTable.origem,
@@ -81,7 +87,7 @@ function coerceDates(body: Record<string, unknown>) {
 
 router.post("/leads", requireAdmin, async (req, res) => {
   try {
-    const body = CreateLeadBody.parse(coerceDates(req.body));
+    const body = CreateLeadBody.passthrough().parse(coerceDates(req.body));
     const [lead] = await db.insert(leadsTable).values(body).returning();
     res.status(201).json({ ...lead, comercialNome: null, diasSemContacto: calcDiasSemContacto(lead) });
   } catch (err: unknown) {
@@ -119,7 +125,7 @@ router.put("/leads/:id", requireAdmin, async (req, res) => {
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "ID inválido" });
 
-    const body = UpdateLeadBody.parse(coerceDates(req.body));
+    const body = UpdateLeadBody.passthrough().parse(coerceDates(req.body));
     const [lead] = await db.update(leadsTable).set(body).where(eq(leadsTable.id, id)).returning();
     if (!lead) return res.status(404).json({ error: "Lead não encontrada" });
 

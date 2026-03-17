@@ -41,6 +41,12 @@ const leadSchema = z.object({
   nif: z.string().optional().nullable(),
   gamaMax: z.string().optional().nullable(),
   setorAtividade: z.string().optional().nullable(),
+  volumeNegocios: z.string().optional().nullable(),
+  numTrabalhadores: z.string().optional().nullable(),
+  processarSalarios: z.string().optional().nullable(),
+  contabilidadeInterna: z.string().optional().nullable(),
+  numUtilizadores: z.string().optional().nullable(),
+  pontosVenda: z.string().optional().nullable(),
   descricao: z.string().optional().nullable(),
   status: z.enum(["nova", "atribuida", "contactada", "potencial", "convertida", "perdida"]).default("nova"),
   origem: z.preprocess(
@@ -68,6 +74,12 @@ interface ParsedLead {
   empresa?: string;
   setorAtividade?: string;
   gamaMax?: string;
+  volumeNegocios?: string;
+  numTrabalhadores?: string;
+  processarSalarios?: string;
+  contabilidadeInterna?: string;
+  numUtilizadores?: string;
+  pontosVenda?: string;
   descricao?: string;
 }
 
@@ -108,12 +120,42 @@ function parseEmailText(text: string): ParsedLead {
       /^se[ct]or$/i,                               // Só a palavra "Setor" como label
     ],
     gamaMax: [
-      /^gama_max$/i,                               // Typeform hidden field "gama_max"
-      /gama\s*m[aá]xima?/i,                        // "Gama máxima" / "Gama max"
-      /or[cç]amento\s*m[aá]ximo/i,                // "Orçamento máximo"
-      /investimento\s*m[aá]ximo/i,                // "Investimento máximo"
-      /valor\s*m[aá]ximo/i,                        // "Valor máximo"
-      /budget\s*m[aá]ximo?/i,                      // "Budget máximo"
+      /^gama_max$/i,
+      /gama\s*m[aá]xima?/i,
+      /or[cç]amento\s*m[aá]ximo/i,
+      /investimento\s*m[aá]ximo/i,
+      /valor\s*m[aá]ximo/i,
+      /budget\s*m[aá]ximo?/i,
+    ],
+    volumeNegocios: [
+      /volume\s*de\s*neg[oó]cios/i,
+      /volume\s*de\s*fatura[cç][aã]o/i,
+      /fatura[cç][aã]o\s*anual/i,
+    ],
+    numTrabalhadores: [
+      /quantos\s*trabalhadores/i,
+      /n[uú]mero\s*de\s*trabalhadores/i,
+      /quantos\s*funcion[aá]rios/i,
+      /n[uú]mero\s*de\s*colaboradores/i,
+    ],
+    processarSalarios: [
+      /processos?\s*de\s*sal[aá]rios/i,
+      /sal[aá]rios\s*internos/i,
+      /processamento\s*de\s*sal[aá]rios/i,
+    ],
+    contabilidadeInterna: [
+      /contabilidade\s*interna/i,
+      /integre\s*contabilidade/i,
+    ],
+    numUtilizadores: [
+      /quantos\s*utilizadores/i,
+      /n[uú]mero\s*de\s*utilizadores/i,
+      /utilizadores.*software/i,
+    ],
+    pontosVenda: [
+      /pontos?\s*de\s*venda/i,
+      /t[eê]m\s*pontos?\s*de\s*venda/i,
+      /POS/i,
     ],
     descricao: [
       /funcionalidades.*software/i,               // "Funcionalidades que o software deverá contemplar?"
@@ -140,8 +182,26 @@ function parseEmailText(text: string): ParsedLead {
       /^(?:se[ct]or\s*(?:d[ae]\s*)?a[ct]ividade|se[ct]or\s*(?:de\s*)?neg[oó]cio|[aá]rea\s*d[ae]\s*neg[oó]cio|[aá]rea\s*d[ae]\s*a[ct]ividade|ramo\s*d[ae]\s*a[ct]ividade|se[ct]or|ind[uú]stria)[:\s*]+(.+)/i,
     ],
     gamaMax: [
-      /^gama_max[:\s]+(.+)/i,                      // "gama_max: 45233.5" inline
+      /^gama_max[:\s]+(.+)/i,
       /^(?:gama\s*m[aá]x(?:ima)?|or[cç]amento\s*m[aá]ximo|investimento\s*m[aá]ximo|valor\s*m[aá]ximo|budget)[:\s*]+(.+)/i,
+    ],
+    volumeNegocios: [
+      /^(?:volume\s*de\s*neg[oó]cios|fatura[cç][aã]o)[:\s*]+(.+)/i,
+    ],
+    numTrabalhadores: [
+      /^(?:n[uú]mero\s*de\s*trabalhadores|trabalhadores|funcion[aá]rios|colaboradores)[:\s*]+(.+)/i,
+    ],
+    processarSalarios: [
+      /^(?:processos?\s*de\s*sal[aá]rios|sal[aá]rios\s*internos)[:\s*]+(.+)/i,
+    ],
+    contabilidadeInterna: [
+      /^(?:contabilidade\s*interna|contabilidade)[:\s*]+(.+)/i,
+    ],
+    numUtilizadores: [
+      /^(?:n[uú]mero\s*de\s*utilizadores|utilizadores)[:\s*]+(.+)/i,
+    ],
+    pontosVenda: [
+      /^(?:pontos?\s*de\s*venda|POS)[:\s*]+(.+)/i,
     ],
     descricao: [
       /^(?:mensagem|message|notas|descri[cç][aã]o|assunto|interesse|pedido)[:\s*]+(.+)/i,
@@ -246,6 +306,12 @@ function buildMailtoLink(lead: {
   empresa?: string | null;
   setorAtividade?: string | null;
   gamaMax?: string | null;
+  volumeNegocios?: string | null;
+  numTrabalhadores?: string | null;
+  processarSalarios?: string | null;
+  contabilidadeInterna?: string | null;
+  numUtilizadores?: string | null;
+  pontosVenda?: string | null;
   descricao?: string | null;
   dataEntrada?: string | null;
   dataEnvioComercial?: string | null;
@@ -264,6 +330,12 @@ function buildMailtoLink(lead: {
     (lead.setorAtividade ? `🏭 Setor de Atividade: ${lead.setorAtividade}\n` : "") +
     (lead.gamaMax ? `💶 Gama Máxima: ${lead.gamaMax}\n` : "") +
     (potencialLabel ? `📊 Potencial: ${potencialLabel}\n` : "") +
+    (lead.volumeNegocios ? `💰 Volume de Negócios: ${lead.volumeNegocios}\n` : "") +
+    (lead.numTrabalhadores ? `👥 N.º Trabalhadores: ${lead.numTrabalhadores}\n` : "") +
+    (lead.processarSalarios ? `💳 Salários Internos: ${lead.processarSalarios}\n` : "") +
+    (lead.contabilidadeInterna ? `📑 Contabilidade Interna: ${lead.contabilidadeInterna}\n` : "") +
+    (lead.numUtilizadores ? `🖥️ N.º Utilizadores: ${lead.numUtilizadores}\n` : "") +
+    (lead.pontosVenda ? `🏪 Pontos de Venda: ${lead.pontosVenda}\n` : "") +
     `📅 Data de Entrada: ${formatDate(lead.dataEntrada)}\n` +
     (lead.dataEnvioComercial ? `📤 Enviada em: ${formatDate(lead.dataEnvioComercial)}\n` : "") +
     (lead.descricao ? `\n📝 Notas:\n${lead.descricao}\n` : "") +
@@ -378,6 +450,12 @@ export default function LeadForm() {
       nif: "",
       gamaMax: "",
       setorAtividade: "",
+      volumeNegocios: "",
+      numTrabalhadores: "",
+      processarSalarios: "",
+      contabilidadeInterna: "",
+      numUtilizadores: "",
+      pontosVenda: "",
       descricao: "",
       status: "nova",
       origem: null,
@@ -397,6 +475,12 @@ export default function LeadForm() {
         nif: (leadData as any).nif || "",
         gamaMax: (leadData as any).gamaMax || "",
         setorAtividade: (leadData as any).setorAtividade || "",
+        volumeNegocios: (leadData as any).volumeNegocios || "",
+        numTrabalhadores: (leadData as any).numTrabalhadores || "",
+        processarSalarios: (leadData as any).processarSalarios || "",
+        contabilidadeInterna: (leadData as any).contabilidadeInterna || "",
+        numUtilizadores: (leadData as any).numUtilizadores || "",
+        pontosVenda: (leadData as any).pontosVenda || "",
         descricao: leadData.descricao || "",
         status: leadData.status,
         origem: (leadData.origem as any) || null,
@@ -437,6 +521,12 @@ export default function LeadForm() {
     if (parsedPreview.empresa) form.setValue("empresa", parsedPreview.empresa);
     if (parsedPreview.setorAtividade) form.setValue("setorAtividade", parsedPreview.setorAtividade);
     if (parsedPreview.gamaMax) form.setValue("gamaMax", parsedPreview.gamaMax);
+    if (parsedPreview.volumeNegocios) form.setValue("volumeNegocios", parsedPreview.volumeNegocios);
+    if (parsedPreview.numTrabalhadores) form.setValue("numTrabalhadores", parsedPreview.numTrabalhadores);
+    if (parsedPreview.processarSalarios) form.setValue("processarSalarios", parsedPreview.processarSalarios);
+    if (parsedPreview.contabilidadeInterna) form.setValue("contabilidadeInterna", parsedPreview.contabilidadeInterna);
+    if (parsedPreview.numUtilizadores) form.setValue("numUtilizadores", parsedPreview.numUtilizadores);
+    if (parsedPreview.pontosVenda) form.setValue("pontosVenda", parsedPreview.pontosVenda);
     if (parsedPreview.descricao) form.setValue("descricao", parsedPreview.descricao);
     // Auto-set origem to typeform when importing from email
     form.setValue("origem", "typeform");
@@ -454,6 +544,12 @@ export default function LeadForm() {
     nif: data.nif || null,
     gamaMax: data.gamaMax || null,
     setorAtividade: data.setorAtividade || null,
+    volumeNegocios: data.volumeNegocios || null,
+    numTrabalhadores: data.numTrabalhadores || null,
+    processarSalarios: data.processarSalarios || null,
+    contabilidadeInterna: data.contabilidadeInterna || null,
+    numUtilizadores: data.numUtilizadores || null,
+    pontosVenda: data.pontosVenda || null,
     dataEnvioComercial: data.dataEnvioComercial
       ? new Date(data.dataEnvioComercial).toISOString()
       : null,
@@ -495,6 +591,12 @@ export default function LeadForm() {
           empresa: currentData.empresa,
           setorAtividade: currentData.setorAtividade,
           gamaMax: currentData.gamaMax,
+          volumeNegocios: currentData.volumeNegocios,
+          numTrabalhadores: currentData.numTrabalhadores,
+          processarSalarios: currentData.processarSalarios,
+          contabilidadeInterna: currentData.contabilidadeInterna,
+          numUtilizadores: currentData.numUtilizadores,
+          pontosVenda: currentData.pontosVenda,
           descricao: currentData.descricao,
           dataEntrada: leadData?.dataEntrada as string | undefined,
           dataEnvioComercial: now,
@@ -665,6 +767,69 @@ export default function LeadForm() {
                   </p>
                 )}
               </div>
+
+              <div className="md:col-span-2 pt-6 pb-4 border-b border-border/50 mb-2 mt-4">
+                <h3 className="text-lg font-display font-semibold text-foreground flex items-center gap-2">
+                  <Building2 className="w-5 h-5 text-primary" /> Dados do Typeform
+                </h3>
+              </div>
+
+              <InputWrapper label="Volume de Negócios" error={form.formState.errors.volumeNegocios}>
+                <input
+                  {...form.register("volumeNegocios")}
+                  className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
+                  placeholder="Ex: 0 a 500k"
+                />
+              </InputWrapper>
+
+              <InputWrapper label="N.º de Trabalhadores" error={form.formState.errors.numTrabalhadores}>
+                <input
+                  {...form.register("numTrabalhadores")}
+                  className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
+                  placeholder="Ex: 0 a 10"
+                />
+              </InputWrapper>
+
+              <InputWrapper label="Salários Internos?" error={form.formState.errors.processarSalarios}>
+                <select
+                  {...form.register("processarSalarios")}
+                  className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground"
+                >
+                  <option value="">Não especificado</option>
+                  <option value="Sim">Sim</option>
+                  <option value="Não">Não</option>
+                </select>
+              </InputWrapper>
+
+              <InputWrapper label="Contabilidade Interna?" error={form.formState.errors.contabilidadeInterna}>
+                <select
+                  {...form.register("contabilidadeInterna")}
+                  className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground"
+                >
+                  <option value="">Não especificado</option>
+                  <option value="Sim">Sim</option>
+                  <option value="Não">Não</option>
+                </select>
+              </InputWrapper>
+
+              <InputWrapper label="N.º de Utilizadores" error={form.formState.errors.numUtilizadores}>
+                <input
+                  {...form.register("numUtilizadores")}
+                  className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground"
+                  placeholder="Ex: 1 a 2"
+                />
+              </InputWrapper>
+
+              <InputWrapper label="Pontos de Venda?" error={form.formState.errors.pontosVenda}>
+                <select
+                  {...form.register("pontosVenda")}
+                  className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground"
+                >
+                  <option value="">Não especificado</option>
+                  <option value="Sim">Sim</option>
+                  <option value="Não">Não</option>
+                </select>
+              </InputWrapper>
 
               <div className="md:col-span-2 pt-6 pb-4 border-b border-border/50 mb-2 mt-4">
                 <h3 className="text-lg font-display font-semibold text-foreground flex items-center gap-2">
@@ -923,6 +1088,42 @@ export default function LeadForm() {
                         <div className="flex gap-2">
                           <span className="font-semibold text-muted-foreground w-24 shrink-0">Gama Máx:</span>
                           <span className="text-foreground">{parsedPreview.gamaMax}</span>
+                        </div>
+                      )}
+                      {parsedPreview.volumeNegocios && (
+                        <div className="flex gap-2">
+                          <span className="font-semibold text-muted-foreground w-24 shrink-0">Vol. Negócios:</span>
+                          <span className="text-foreground">{parsedPreview.volumeNegocios}</span>
+                        </div>
+                      )}
+                      {parsedPreview.numTrabalhadores && (
+                        <div className="flex gap-2">
+                          <span className="font-semibold text-muted-foreground w-24 shrink-0">Trabalhadores:</span>
+                          <span className="text-foreground">{parsedPreview.numTrabalhadores}</span>
+                        </div>
+                      )}
+                      {parsedPreview.processarSalarios && (
+                        <div className="flex gap-2">
+                          <span className="font-semibold text-muted-foreground w-24 shrink-0">Salários Int.:</span>
+                          <span className="text-foreground">{parsedPreview.processarSalarios}</span>
+                        </div>
+                      )}
+                      {parsedPreview.contabilidadeInterna && (
+                        <div className="flex gap-2">
+                          <span className="font-semibold text-muted-foreground w-24 shrink-0">Contabilidade:</span>
+                          <span className="text-foreground">{parsedPreview.contabilidadeInterna}</span>
+                        </div>
+                      )}
+                      {parsedPreview.numUtilizadores && (
+                        <div className="flex gap-2">
+                          <span className="font-semibold text-muted-foreground w-24 shrink-0">Utilizadores:</span>
+                          <span className="text-foreground">{parsedPreview.numUtilizadores}</span>
+                        </div>
+                      )}
+                      {parsedPreview.pontosVenda && (
+                        <div className="flex gap-2">
+                          <span className="font-semibold text-muted-foreground w-24 shrink-0">P. de Venda:</span>
+                          <span className="text-foreground">{parsedPreview.pontosVenda}</span>
                         </div>
                       )}
                       {parsedPreview.descricao && (

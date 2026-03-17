@@ -128,6 +128,12 @@ export default function LeadsList() {
           const n = parseFloat(raw);
           return isNaN(n) ? "" : n >= 10000 ? "Elevado" : "Fraco";
         })(),
+        "Volume de Negócios": (l as any).volumeNegocios || "",
+        "N.º Trabalhadores": (l as any).numTrabalhadores || "",
+        "Salários Internos": (l as any).processarSalarios || "",
+        "Contabilidade Interna": (l as any).contabilidadeInterna || "",
+        "N.º Utilizadores": (l as any).numUtilizadores || "",
+        "Pontos de Venda": (l as any).pontosVenda || "",
         "Estado": getStatusLabel(l.status),
         "Origem": l.origem || "",
         "Data de Entrada": l.dataEntrada ? formatDate(l.dataEntrada) : "",
