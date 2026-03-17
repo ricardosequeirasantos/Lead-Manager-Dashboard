@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useLeads } from "@/hooks/use-leads";
 import { useComerciais } from "@/hooks/use-comerciais";
+import { useLocation } from "wouter";
 import { BarChart2, PieChart as PieIcon, TrendingUp, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -65,6 +66,7 @@ const CustomTooltipArea = ({ active, payload, label }: any) => {
 const MESES_PT = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
 export default function AnaliticaPage() {
+  const [, setLocation] = useLocation();
   const { data: leads, isLoading } = useLeads();
   const { data: comerciais } = useComerciais();
 
@@ -171,7 +173,7 @@ export default function AnaliticaPage() {
         {/* Empresas por Setor */}
         <SectionCard
           title="Empresas por Setor de Atividade"
-          subtitle="Número de leads ativas por setor"
+          subtitle="Clique numa barra para ver as leads desse setor"
           icon={Building2}
           iconColor="bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400"
         >
@@ -179,7 +181,18 @@ export default function AnaliticaPage() {
             <EmptyState message="Nenhum setor de atividade registado." />
           ) : (
             <ResponsiveContainer width="100%" height={Math.max(200, setorData.length * 44)}>
-              <BarChart data={setorData} layout="vertical" margin={{ top: 0, right: 24, left: 0, bottom: 0 }}>
+              <BarChart
+                data={setorData}
+                layout="vertical"
+                margin={{ top: 0, right: 24, left: 0, bottom: 0 }}
+                style={{ cursor: "pointer" }}
+                onClick={(data) => {
+                  if (data?.activePayload?.[0]?.payload?.setor) {
+                    const setor = data.activePayload[0].payload.setor;
+                    setLocation(`/leads?setor=${encodeURIComponent(setor)}`);
+                  }
+                }}
+              >
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
                 <XAxis
                   type="number"
@@ -196,7 +209,10 @@ export default function AnaliticaPage() {
                   tickLine={false}
                   tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
                 />
-                <Tooltip content={<CustomTooltipBar />} />
+                <Tooltip
+                  content={<CustomTooltipBar />}
+                  cursor={{ fill: "hsl(var(--muted))", opacity: 0.5 }}
+                />
                 <Bar dataKey="count" name="Leads" radius={[0, 6, 6, 0]} maxBarSize={28}>
                   {setorData.map((_, i) => (
                     <Cell key={i} fill={COLORS[i % COLORS.length]} />

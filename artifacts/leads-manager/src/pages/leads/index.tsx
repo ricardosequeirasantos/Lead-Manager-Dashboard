@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useLeads, useDeleteLead, useArquivarLead } from "@/hooks/use-leads";
 import { useComerciais } from "@/hooks/use-comerciais";
-import { Link, useLocation } from "wouter";
-import { Plus, Search, Filter, Edit2, Trash2, Mail, Phone, Archive, ArchiveRestore, Eye, FileSpreadsheet, ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
+import { Link, useLocation, useSearch } from "wouter";
+import { Plus, Search, Filter, Edit2, Trash2, Mail, Phone, Archive, ArchiveRestore, Eye, FileSpreadsheet, ChevronUp, ChevronDown, ChevronsUpDown, X } from "lucide-react";
 import { getLeadStatusColor, getStatusLabel, formatDate, cn } from "@/lib/utils";
 import type { ListLeadsParams } from "@workspace/api-client-react/src/generated/api.schemas";
 import { useAuth } from "@/contexts/auth-context";
@@ -11,12 +11,20 @@ import * as XLSX from "xlsx";
 
 export default function LeadsList() {
   const [, setLocation] = useLocation();
+  const searchString = useSearch();
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
   const [comercialFilter, setComercialFilter] = useState<number | undefined>(undefined);
+  const [setorFilter, setSetorFilter] = useState<string | undefined>(undefined);
   const [mostrarArquivadas, setMostrarArquivadas] = useState(false);
   const [sortCol, setSortCol] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const { isAdmin } = useAuth();
+
+  useEffect(() => {
+    const params = new URLSearchParams(searchString);
+    const setor = params.get("setor");
+    setSetorFilter(setor ? decodeURIComponent(setor) : undefined);
+  }, [searchString]);
 
   const handleSort = (col: string) => {
     if (sortCol === col) {
@@ -61,9 +69,8 @@ export default function LeadsList() {
     setLocation(`/leads/${id}`);
   };
 
-  const leadsBase = mostrarArquivadas
-    ? leads
-    : leads?.filter((l) => !l.arquivada);
+  const leadsBase = (mostrarArquivadas ? leads : leads?.filter((l) => !l.arquivada))
+    ?.filter((l) => !setorFilter || (l as any).setorAtividade === setorFilter);
 
   const leadsVisiveis = (() => {
     if (!leadsBase || !sortCol) return leadsBase;
@@ -168,6 +175,26 @@ export default function LeadsList() {
           )}
         </div>
       </div>
+
+      {/* Active setor filter badge */}
+      {setorFilter && (
+        <div className="flex items-center gap-2 mb-4 animate-in fade-in duration-300">
+          <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-medium dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800">
+            <Filter className="w-4 h-4" />
+            Setor: <strong>{setorFilter}</strong>
+            <button
+              onClick={() => setLocation("/leads")}
+              className="ml-1 p-0.5 rounded hover:bg-indigo-200 dark:hover:bg-indigo-800 transition-colors"
+              title="Limpar filtro de setor"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </span>
+          <span className="text-sm text-muted-foreground">
+            {leadsBase?.length ?? 0} lead{(leadsBase?.length ?? 0) !== 1 ? "s" : ""}
+          </span>
+        </div>
+      )}
 
       {/* Filters Bar */}
       <div className="bg-card p-4 rounded-2xl border border-border/50 shadow-sm mb-6 flex flex-col md:flex-row gap-4 items-center animate-in fade-in slide-in-from-bottom-6 duration-500 delay-100">
