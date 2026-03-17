@@ -148,7 +148,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         {/* Mobile Header */}
         <header className="md:hidden h-16 bg-card border-b border-border flex items-center justify-between px-4">
           <Link href="/">
-            <AnturioLogo className="h-6" color="#4264D1" />
+            <AnturioLogo className="h-6" color="#D14242" />
           </Link>
           <button
             onClick={() => setMobileMenuOpen(true)}

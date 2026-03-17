@@ -29,7 +29,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-gradient-to-br from-background to-muted flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <AnturioLogo className="h-10 mx-auto mb-3" color="#4264D1" />
+          <AnturioLogo className="h-10 mx-auto mb-3" color="#D14242" />
           <p className="text-muted-foreground mt-1">Gestão de Leads Comerciais</p>
         </div>
 

@@ -47,38 +47,38 @@
 }
 
 :root {
-  /* Anturio Brand Palette - #4264D1 Blue + #6CE2FF Cyan */
-  --background: 220 30% 98%;
-  --foreground: 222 47% 11%;
+  /* Anturio Brand Palette - Red Theme */
+  --background: 0 20% 98%;
+  --foreground: 0 10% 10%;
   
   --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --card-border: 220 25% 90%;
+  --card-foreground: 0 10% 10%;
+  --card-border: 0 15% 90%;
   
-  --border: 220 25% 90%;
-  --input: 220 25% 90%;
+  --border: 0 15% 90%;
+  --input: 0 15% 90%;
   
-  --primary: 224 63% 54%;
+  --primary: 0 72% 51%;
   --primary-foreground: 0 0% 100%;
-  --ring: 224 63% 54%;
+  --ring: 0 72% 51%;
   
-  --secondary: 220 30% 96%;
-  --secondary-foreground: 222 47% 11%;
+  --secondary: 0 20% 96%;
+  --secondary-foreground: 0 10% 10%;
   
-  --muted: 220 30% 96%;
-  --muted-foreground: 220 15% 46%;
+  --muted: 0 15% 96%;
+  --muted-foreground: 0 10% 46%;
   
-  --accent: 192 100% 71%;
-  --accent-foreground: 222 47% 11%;
+  --accent: 0 50% 94%;
+  --accent-foreground: 0 10% 10%;
   
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
   
-  --sidebar: 224 50% 14%;
-  --sidebar-foreground: 220 30% 96%;
-  --sidebar-border: 224 45% 20%;
-  --sidebar-accent: 224 45% 22%;
-  --sidebar-accent-foreground: 220 30% 96%;
+  --sidebar: 0 40% 12%;
+  --sidebar-foreground: 0 20% 96%;
+  --sidebar-border: 0 35% 18%;
+  --sidebar-accent: 0 35% 20%;
+  --sidebar-accent-foreground: 0 20% 96%;
 
   --radius: 0.75rem; /* 12px for modern soft corners */
 }
