@@ -226,19 +226,21 @@ router.get("/dashboard/conversao", async (req, res) => {
       status: leadsTable.status,
     }).from(leadsTable).where(eq(leadsTable.arquivada, false));
 
-    const result = comerciais.map((com) => {
-      const leadsDoComercial = allLeads.filter((l) => l.comercialId === com.id);
-      const totalAtribuidas = leadsDoComercial.length;
-      const totalConvertidas = leadsDoComercial.filter((l) => l.status === "convertida").length;
-      const taxaConversao = totalAtribuidas > 0 ? Math.round((totalConvertidas / totalAtribuidas) * 100) : 0;
-      return {
-        comercialId: com.id,
-        comercialNome: com.nome,
-        totalAtribuidas,
-        totalConvertidas,
-        taxaConversao,
-      };
-    });
+    const result = comerciais
+      .map((com) => {
+        const leadsDoComercial = allLeads.filter((l) => l.comercialId === com.id);
+        const totalAtribuidas = leadsDoComercial.length;
+        const totalConvertidas = leadsDoComercial.filter((l) => l.status === "convertida").length;
+        const taxaConversao = totalAtribuidas > 0 ? Math.round((totalConvertidas / totalAtribuidas) * 100) : 0;
+        return {
+          comercialId: com.id,
+          comercialNome: com.nome,
+          totalAtribuidas,
+          totalConvertidas,
+          taxaConversao,
+        };
+      })
+      .filter((c) => c.totalAtribuidas > 0);
 
     res.json(result);
   } catch (err) {
