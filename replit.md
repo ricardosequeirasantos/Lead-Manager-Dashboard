@@ -59,6 +59,15 @@ JWT-based auth with httpOnly cookies (`auth_token`, 7-day expiry).
 - Frontend: `artifacts/leads-manager/src/contexts/auth-context.tsx`, `artifacts/leads-manager/src/pages/login.tsx`
 - DB table: `users` (id, email, password_hash, role, nome, criado_em)
 
+## Consultation Links
+
+Each commercial has a unique `token_consulta` (MD5 hash, auto-generated) in the `comerciais` table. This enables a public, no-auth-required page where comerciais can view their assigned leads.
+
+- **API**: `GET /api/consulta/:token` — mounted before `requireAuth` in `routes/index.ts`; returns `{ comercial, leads }` (only non-archived leads)
+- **Frontend**: `/consulta/:token` — public route in `App.tsx` (bypasses auth guard); page at `src/pages/consulta.tsx`
+- **Copy link button**: visible only to admin users on the comerciais page; `tokenConsulta` field is only returned from `GET /comerciais` for admin role
+- **Backend route**: `artifacts/api-server/src/routes/consulta.ts`
+
 ## Packages
 
 ### `artifacts/api-server` (`@workspace/api-server`)

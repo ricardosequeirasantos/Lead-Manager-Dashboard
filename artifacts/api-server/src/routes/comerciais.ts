@@ -7,20 +7,27 @@ import { requireAdmin } from "../middleware/auth";
 
 const router: IRouter = Router();
 
-router.get("/comerciais", async (_req, res) => {
+router.get("/comerciais", async (req: any, res) => {
   try {
     const rows = await db
       .select({
         id: comerciaisTable.id,
         nome: comerciaisTable.nome,
         email: comerciaisTable.email,
+        tokenConsulta: comerciaisTable.tokenConsulta,
         totalLeads: count(leadsTable.id),
       })
       .from(comerciaisTable)
       .leftJoin(leadsTable, eq(leadsTable.comercialId, comerciaisTable.id))
-      .groupBy(comerciaisTable.id, comerciaisTable.nome, comerciaisTable.email);
+      .groupBy(comerciaisTable.id, comerciaisTable.nome, comerciaisTable.email, comerciaisTable.tokenConsulta);
 
-    res.json(rows);
+    const isAdmin = req.user?.role === "admin";
+    const result = rows.map(({ tokenConsulta, ...rest }) => ({
+      ...rest,
+      ...(isAdmin ? { tokenConsulta } : {}),
+    }));
+
+    res.json(result);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Erro interno do servidor" });

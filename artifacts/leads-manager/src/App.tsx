@@ -14,6 +14,7 @@ import ArquivadasPage from "@/pages/arquivadas";
 import LoginPage from "@/pages/login";
 import UtilizadoresPage from "@/pages/utilizadores";
 import AnaliticaPage from "@/pages/analitica";
+import ConsultaPage from "@/pages/consulta";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,9 +31,17 @@ function ProtectedRoutes() {
 
   useEffect(() => {
     if (loading) return;
-    if (!user && location !== "/login") navigate("/login");
+    if (!user && location !== "/login" && !location.startsWith("/consulta")) navigate("/login");
     if (user && location === "/login") navigate("/");
   }, [user, loading, location]);
+
+  if (location.startsWith("/consulta")) {
+    return (
+      <Switch>
+        <Route path="/consulta/:token" component={ConsultaPage} />
+      </Switch>
+    );
+  }
 
   if (loading) {
     return (

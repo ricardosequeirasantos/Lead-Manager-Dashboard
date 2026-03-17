@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useComerciais, useCreateComercial, useUpdateComercial, useDeleteComercial } from "@/hooks/use-comerciais";
-import { UserCircle, Trash2, Plus, Users, Mail, X, Pencil, Save } from "lucide-react";
+import { useAuth } from "@/contexts/auth-context";
+import { UserCircle, Trash2, Plus, Users, Mail, X, Pencil, Save, Link2, Check } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -15,6 +16,7 @@ const comercialSchema = z.object({
 type ComercialFormData = z.infer<typeof comercialSchema>;
 
 export default function ComerciaisList() {
+  const { isAdmin } = useAuth();
   const { data: comerciais, isLoading } = useComerciais();
   const createMutation = useCreateComercial();
   const updateMutation = useUpdateComercial();
@@ -22,6 +24,18 @@ export default function ComerciaisList() {
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingComercial, setEditingComercial] = useState<Comercial | null>(null);
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+
+  const copyConsultaLink = (comercial: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const token = comercial.tokenConsulta;
+    if (!token) return;
+    const baseUrl = window.location.origin + import.meta.env.BASE_URL.replace(/\/$/, "");
+    const link = `${baseUrl}/consulta/${token}`;
+    navigator.clipboard.writeText(link);
+    setCopiedId(comercial.id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
 
   const createForm = useForm<ComercialFormData>({
     resolver: zodResolver(comercialSchema),
@@ -135,6 +149,19 @@ export default function ComerciaisList() {
                     {comercial.totalLeads}
                   </span>
                 </div>
+
+                {isAdmin && (comercial as any).tokenConsulta && (
+                  <button
+                    onClick={(e) => copyConsultaLink(comercial, e)}
+                    className="mt-3 w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors border border-primary/20"
+                  >
+                    {copiedId === comercial.id ? (
+                      <><Check className="w-3.5 h-3.5" /> Link copiado!</>
+                    ) : (
+                      <><Link2 className="w-3.5 h-3.5" /> Copiar link de consulta</>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
           ))
