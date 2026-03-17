@@ -15,15 +15,25 @@ export default function LeadsList() {
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
   const [comercialFilter, setComercialFilter] = useState<number | undefined>(undefined);
   const [setorFilter, setSetorFilter] = useState<string | undefined>(undefined);
+  const [urlComercialId, setUrlComercialId] = useState<number | undefined>(undefined);
   const [mostrarArquivadas, setMostrarArquivadas] = useState(false);
   const [sortCol, setSortCol] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const { isAdmin } = useAuth();
 
   useEffect(() => {
-    const params = new URLSearchParams(searchString);
-    const setor = params.get("setor");
+    const p = new URLSearchParams(searchString);
+    const setor = p.get("setor");
     setSetorFilter(setor ? decodeURIComponent(setor) : undefined);
+    const cid = p.get("comercialId");
+    if (cid !== null) {
+      const idNum = Number(cid);
+      setUrlComercialId(idNum);
+      setComercialFilter(idNum > 0 ? idNum : undefined);
+    } else {
+      setUrlComercialId(undefined);
+      setComercialFilter(undefined);
+    }
   }, [searchString]);
 
   const handleSort = (col: string) => {
@@ -70,7 +80,8 @@ export default function LeadsList() {
   };
 
   const leadsBase = (mostrarArquivadas ? leads : leads?.filter((l) => !l.arquivada))
-    ?.filter((l) => !setorFilter || (l as any).setorAtividade === setorFilter);
+    ?.filter((l) => !setorFilter || (l as any).setorAtividade === setorFilter)
+    ?.filter((l) => urlComercialId !== 0 || !l.comercialId);
 
   const leadsVisiveis = (() => {
     if (!leadsBase || !sortCol) return leadsBase;
@@ -176,20 +187,39 @@ export default function LeadsList() {
         </div>
       </div>
 
-      {/* Active setor filter badge */}
-      {setorFilter && (
-        <div className="flex items-center gap-2 mb-4 animate-in fade-in duration-300">
-          <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-medium dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800">
-            <Filter className="w-4 h-4" />
-            Setor: <strong>{setorFilter}</strong>
-            <button
-              onClick={() => setLocation("/leads")}
-              className="ml-1 p-0.5 rounded hover:bg-indigo-200 dark:hover:bg-indigo-800 transition-colors"
-              title="Limpar filtro de setor"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </span>
+      {/* Active filter badges */}
+      {(setorFilter || urlComercialId !== undefined) && (
+        <div className="flex flex-wrap items-center gap-2 mb-4 animate-in fade-in duration-300">
+          {setorFilter && (
+            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-medium dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800">
+              <Filter className="w-4 h-4" />
+              Setor: <strong>{setorFilter}</strong>
+              <button
+                onClick={() => setLocation("/leads")}
+                className="ml-1 p-0.5 rounded hover:bg-indigo-200 dark:hover:bg-indigo-800 transition-colors"
+                title="Limpar filtro de setor"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </span>
+          )}
+          {urlComercialId !== undefined && (
+            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-100 text-cyan-800 border border-cyan-200 text-sm font-medium dark:bg-cyan-900/30 dark:text-cyan-300 dark:border-cyan-800">
+              <Filter className="w-4 h-4" />
+              Comercial: <strong>
+                {urlComercialId === 0
+                  ? "Não atribuído"
+                  : (comerciais?.find((c) => c.id === urlComercialId)?.nome ?? `#${urlComercialId}`)}
+              </strong>
+              <button
+                onClick={() => setLocation("/leads")}
+                className="ml-1 p-0.5 rounded hover:bg-cyan-200 dark:hover:bg-cyan-800 transition-colors"
+                title="Limpar filtro de comercial"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </span>
+          )}
           <span className="text-sm text-muted-foreground">
             {leadsBase?.length ?? 0} lead{(leadsBase?.length ?? 0) !== 1 ? "s" : ""}
           </span>

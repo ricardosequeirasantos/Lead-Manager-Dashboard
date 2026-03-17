@@ -86,13 +86,14 @@ export default function AnaliticaPage() {
 
   // 2. Por comercial
   const comercialData = useMemo(() => {
-    const map: Record<string, number> = {};
+    const map: Record<string, { count: number; id: number | null }> = {};
     for (const l of activeLeads) {
       const nome = l.comercialNome || "Não atribuído";
-      map[nome] = (map[nome] ?? 0) + 1;
+      if (!map[nome]) map[nome] = { count: 0, id: l.comercialId ?? null };
+      map[nome].count++;
     }
     return Object.entries(map)
-      .map(([nome, count]) => ({ nome, count }))
+      .map(([nome, { count, id }]) => ({ nome, count, id }))
       .sort((a, b) => b.count - a.count);
   }, [activeLeads]);
 
@@ -226,7 +227,7 @@ export default function AnaliticaPage() {
         {/* Por Comercial */}
         <SectionCard
           title="Leads por Comercial"
-          subtitle="Total de leads atribuídas a cada comercial"
+          subtitle="Clique numa barra para ver as leads desse comercial"
           icon={BarChart2}
           iconColor="bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400"
         >
@@ -234,7 +235,21 @@ export default function AnaliticaPage() {
             <EmptyState message="Nenhuma lead atribuída." />
           ) : (
             <ResponsiveContainer width="100%" height={Math.max(200, comercialData.length * 52)}>
-              <BarChart data={comercialData} layout="vertical" margin={{ top: 0, right: 24, left: 0, bottom: 0 }}>
+              <BarChart
+                data={comercialData}
+                layout="vertical"
+                margin={{ top: 0, right: 24, left: 0, bottom: 0 }}
+                style={{ cursor: "pointer" }}
+                onClick={(data) => {
+                  const payload = data?.activePayload?.[0]?.payload;
+                  if (!payload) return;
+                  if (payload.id != null) {
+                    setLocation(`/leads?comercialId=${payload.id}`);
+                  } else {
+                    setLocation(`/leads?comercialId=0`);
+                  }
+                }}
+              >
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
                 <XAxis
                   type="number"
@@ -251,7 +266,10 @@ export default function AnaliticaPage() {
                   tickLine={false}
                   tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
                 />
-                <Tooltip content={<CustomTooltipBar />} />
+                <Tooltip
+                  content={<CustomTooltipBar />}
+                  cursor={{ fill: "hsl(var(--muted))", opacity: 0.5 }}
+                />
                 <Bar dataKey="count" name="Leads" radius={[0, 6, 6, 0]} maxBarSize={28}>
                   {comercialData.map((_, i) => (
                     <Cell key={i} fill={COLORS[(i + 4) % COLORS.length]} />
