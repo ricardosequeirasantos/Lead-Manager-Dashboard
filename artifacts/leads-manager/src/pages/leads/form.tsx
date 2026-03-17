@@ -108,7 +108,8 @@ function parseEmailText(text: string): ParsedLead {
       /^se[ct]or$/i,                               // Só a palavra "Setor" como label
     ],
     gamaMax: [
-      /gama\s*m[aá]xima?/i,                       // "Gama máxima" / "Gama max"
+      /^gama_max$/i,                               // Typeform hidden field "gama_max"
+      /gama\s*m[aá]xima?/i,                        // "Gama máxima" / "Gama max"
       /or[cç]amento\s*m[aá]ximo/i,                // "Orçamento máximo"
       /investimento\s*m[aá]ximo/i,                // "Investimento máximo"
       /valor\s*m[aá]ximo/i,                        // "Valor máximo"
@@ -139,6 +140,7 @@ function parseEmailText(text: string): ParsedLead {
       /^(?:se[ct]or\s*(?:d[ae]\s*)?a[ct]ividade|se[ct]or\s*(?:de\s*)?neg[oó]cio|[aá]rea\s*d[ae]\s*neg[oó]cio|[aá]rea\s*d[ae]\s*a[ct]ividade|ramo\s*d[ae]\s*a[ct]ividade|se[ct]or|ind[uú]stria)[:\s*]+(.+)/i,
     ],
     gamaMax: [
+      /^gama_max[:\s]+(.+)/i,                      // "gama_max: 45233.5" inline
       /^(?:gama\s*m[aá]x(?:ima)?|or[cç]amento\s*m[aá]ximo|investimento\s*m[aá]ximo|valor\s*m[aá]ximo|budget)[:\s*]+(.+)/i,
     ],
     descricao: [
