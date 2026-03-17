@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { LayoutDashboard, Users, UserCircle, Bell, Search, Menu, X, Plus, Archive, ShieldCheck, LogOut, BarChart2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
+import { AnturioLogo } from "@/components/AnturioLogo";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -106,12 +107,9 @@ export function AppLayout({ children }: AppLayoutProps) {
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex w-64 flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border shadow-2xl z-10">
         <div className="h-16 flex items-center px-6 border-b border-sidebar-border/50">
-          <div className="flex items-center gap-2 text-primary-foreground">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-blue-400 flex items-center justify-center shadow-lg shadow-primary/20">
-              <Users className="w-5 h-5 text-white" />
-            </div>
-            <span className="font-display font-bold text-xl tracking-wide">NexusLeads</span>
-          </div>
+          <Link href="/">
+            <AnturioLogo className="h-7" color="#fff" />
+          </Link>
         </div>
         <SidebarContent />
       </aside>
@@ -132,12 +130,9 @@ export function AppLayout({ children }: AppLayoutProps) {
         )}
       >
         <div className="h-16 flex items-center justify-between px-6 border-b border-sidebar-border/50">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-blue-400 flex items-center justify-center shadow-lg shadow-primary/20">
-              <Users className="w-5 h-5 text-white" />
-            </div>
-            <span className="font-display font-bold text-xl tracking-wide">NexusLeads</span>
-          </div>
+          <Link href="/">
+            <AnturioLogo className="h-7" color="#fff" />
+          </Link>
           <button
             onClick={() => setMobileMenuOpen(false)}
             className="p-2 hover:bg-sidebar-accent rounded-lg transition-colors"
@@ -152,12 +147,9 @@ export function AppLayout({ children }: AppLayoutProps) {
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Mobile Header */}
         <header className="md:hidden h-16 bg-card border-b border-border flex items-center justify-between px-4">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <Users className="w-5 h-5 text-white" />
-            </div>
-            <span className="font-display font-bold text-lg">NexusLeads</span>
-          </div>
+          <Link href="/">
+            <AnturioLogo className="h-6" color="#4264D1" />
+          </Link>
           <button
             onClick={() => setMobileMenuOpen(true)}
             className="p-2 text-muted-foreground hover:bg-muted rounded-lg"

@@ -47,40 +47,38 @@
 }
 
 :root {
-  /* Clean Professional SaaS Palette - Slate & Indigo */
-  --background: 210 33% 99%; /* Very subtle slate-blue tint */
+  /* Anturio Brand Palette - #4264D1 Blue + #6CE2FF Cyan */
+  --background: 220 30% 98%;
   --foreground: 222 47% 11%;
   
   --card: 0 0% 100%;
   --card-foreground: 222 47% 11%;
-  --card-border: 214 32% 91%;
+  --card-border: 220 25% 90%;
   
-  --border: 214 32% 91%;
-  --input: 214 32% 91%;
+  --border: 220 25% 90%;
+  --input: 220 25% 90%;
   
-  /* Vibrant Indigo for Primary */
-  --primary: 236 85% 58%;
-  --primary-foreground: 210 40% 98%;
-  --ring: 236 85% 58%;
+  --primary: 224 63% 54%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 224 63% 54%;
   
-  --secondary: 210 40% 96%;
+  --secondary: 220 30% 96%;
   --secondary-foreground: 222 47% 11%;
   
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 16% 47%;
+  --muted: 220 30% 96%;
+  --muted-foreground: 220 15% 46%;
   
-  --accent: 210 40% 96%;
+  --accent: 192 100% 71%;
   --accent-foreground: 222 47% 11%;
   
   --destructive: 0 84% 60%;
-  --destructive-foreground: 210 40% 98%;
+  --destructive-foreground: 0 0% 100%;
   
-  /* Sidebar uses a slightly darker, rich blue-slate */
-  --sidebar: 222 47% 11%;
-  --sidebar-foreground: 210 40% 98%;
-  --sidebar-border: 222 47% 15%;
-  --sidebar-accent: 222 47% 18%;
-  --sidebar-accent-foreground: 210 40% 98%;
+  --sidebar: 224 50% 14%;
+  --sidebar-foreground: 220 30% 96%;
+  --sidebar-border: 224 45% 20%;
+  --sidebar-accent: 224 45% 22%;
+  --sidebar-accent-foreground: 220 30% 96%;
 
   --radius: 0.75rem; /* 12px for modern soft corners */
 }
