@@ -19,6 +19,7 @@ interface ConsultaLead {
   numUtilizadores: string | null;
   pontosVenda: string | null;
   descricao: string | null;
+  notas: string | null;
   status: string;
   origem: string | null;
   dataEntrada: string;
@@ -48,7 +49,7 @@ export default function ConsultaPage() {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [savingId, setSavingId] = useState<number | null>(null);
   const [savedId, setSavedId] = useState<number | null>(null);
-  const [editedLeads, setEditedLeads] = useState<Record<number, { status?: string; dataUltimoContacto?: string }>>({});
+  const [editedLeads, setEditedLeads] = useState<Record<number, { status?: string; dataUltimoContacto?: string; notas?: string }>>({});
 
   const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -63,7 +64,7 @@ export default function ConsultaPage() {
       .finally(() => setLoading(false));
   }, [token]);
 
-  const handleFieldChange = (leadId: number, field: "status" | "dataUltimoContacto", value: string) => {
+  const handleFieldChange = (leadId: number, field: "status" | "dataUltimoContacto" | "notas", value: string) => {
     setEditedLeads((prev) => ({
       ...prev,
       [leadId]: { ...prev[leadId], [field]: value },
@@ -76,7 +77,8 @@ export default function ConsultaPage() {
     const statusChanged = edits.status !== undefined && edits.status !== lead.status;
     const dateChanged = edits.dataUltimoContacto !== undefined &&
       edits.dataUltimoContacto !== toLocalDatetime(lead.dataUltimoContacto);
-    return statusChanged || dateChanged;
+    const notasChanged = edits.notas !== undefined && edits.notas !== (lead.notas || "");
+    return statusChanged || dateChanged || notasChanged;
   };
 
   const handleSave = async (leadId: number) => {
@@ -97,6 +99,7 @@ export default function ConsultaPage() {
       if (edits.dataUltimoContacto !== undefined) {
         body.dataUltimoContacto = edits.dataUltimoContacto || null;
       }
+      if (edits.notas !== undefined) body.notas = edits.notas;
 
       const res = await fetch(`${baseUrl}/api/consulta/${token}/leads/${leadId}`, {
         method: "PATCH",
@@ -127,6 +130,7 @@ export default function ConsultaPage() {
               if (edits.dataUltimoContacto !== undefined) {
                 updated.dataUltimoContacto = edits.dataUltimoContacto || null;
               }
+              if (edits.notas !== undefined) updated.notas = edits.notas || null;
               return updated;
             }),
           };
@@ -282,6 +286,19 @@ export default function ConsultaPage() {
                           )}
                         />
                       </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notas do Comercial</label>
+                        <textarea
+                          value={editedLeads[lead.id]?.notas !== undefined ? editedLeads[lead.id].notas! : (lead.notas || "")}
+                          onChange={(e) => handleFieldChange(lead.id, "notas", e.target.value)}
+                          rows={3}
+                          className={cn(
+                            "w-full px-3 py-2 rounded-lg bg-background border-2 text-sm transition-all outline-none resize-none",
+                            hasChanges(lead) ? "border-primary/50 ring-2 ring-primary/10" : "border-border/50"
+                          )}
+                          placeholder="Adicione observações sobre esta lead..."
+                        />
+                      </div>
                     </div>
 
                     {hasChanges(lead) && (
@@ -387,7 +404,14 @@ export default function ConsultaPage() {
                     </div>
                     {lead.descricao && (
                       <div className="mt-3 p-3 bg-background rounded-lg border border-border/50 text-sm text-foreground/80 whitespace-pre-wrap">
+                        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">Descrição</span>
                         {lead.descricao}
+                      </div>
+                    )}
+                    {lead.notas && (
+                      <div className="mt-2 p-3 bg-primary/5 rounded-lg border border-primary/20 text-sm text-foreground/80 whitespace-pre-wrap">
+                        <span className="text-xs font-semibold text-primary/70 uppercase tracking-wider block mb-1">Notas do Comercial</span>
+                        {lead.notas}
                       </div>
                     )}
                   </div>

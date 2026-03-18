@@ -30,6 +30,7 @@ export const leadsTable = pgTable("leads", {
   contabilidadeInterna: text("contabilidade_interna"),
   numUtilizadores: text("num_utilizadores"),
   pontosVenda: text("pontos_venda"),
+  notas: text("notas"),
   comercialId: integer("comercial_id").references(() => comerciaisTable.id),
   arquivada: boolean("arquivada").notNull().default(false),
 });

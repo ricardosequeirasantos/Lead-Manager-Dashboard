@@ -35,6 +35,7 @@ const leadSelect = {
   numUtilizadores: leadsTable.numUtilizadores,
   pontosVenda: leadsTable.pontosVenda,
   descricao: leadsTable.descricao,
+  notas: leadsTable.notas,
   status: leadsTable.status,
   origem: leadsTable.origem,
   arquivada: leadsTable.arquivada,

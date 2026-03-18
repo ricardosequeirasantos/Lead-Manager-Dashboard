@@ -44,6 +44,7 @@ router.get("/consulta/:token", async (req, res) => {
         numUtilizadores: leadsTable.numUtilizadores,
         pontosVenda: leadsTable.pontosVenda,
         descricao: leadsTable.descricao,
+        notas: leadsTable.notas,
         status: leadsTable.status,
         origem: leadsTable.origem,
         dataEntrada: leadsTable.dataEntrada,
@@ -87,7 +88,7 @@ router.patch("/consulta/:token/leads/:leadId", async (req, res) => {
       return res.status(403).json({ error: "Sem permissão para alterar esta lead." });
     }
 
-    const { status, dataUltimoContacto } = req.body;
+    const { status, dataUltimoContacto, notas } = req.body;
     const updateData: Record<string, any> = {};
 
     if (status !== undefined) {
@@ -109,6 +110,10 @@ router.patch("/consulta/:token/leads/:leadId", async (req, res) => {
       } else {
         updateData.dataUltimoContacto = null;
       }
+    }
+
+    if (notas !== undefined) {
+      updateData.notas = notas || null;
     }
 
     if (Object.keys(updateData).length === 0) {

@@ -48,6 +48,7 @@ const leadSchema = z.object({
   numUtilizadores: z.string().optional().nullable(),
   pontosVenda: z.string().optional().nullable(),
   descricao: z.string().optional().nullable(),
+  notas: z.string().optional().nullable(),
   status: z.enum(["nova", "atribuida", "contactada", "potencial", "convertida", "perdida"]).default("nova"),
   origem: z.preprocess(
     (val) => (val === "" ? null : val),
@@ -449,6 +450,7 @@ export default function LeadForm() {
       numUtilizadores: "",
       pontosVenda: "",
       descricao: "",
+      notas: "",
       status: "nova",
       origem: null,
       comercialId: null,
@@ -474,6 +476,7 @@ export default function LeadForm() {
         numUtilizadores: (leadData as any).numUtilizadores || "",
         pontosVenda: (leadData as any).pontosVenda || "",
         descricao: leadData.descricao || "",
+        notas: (leadData as any).notas || "",
         status: leadData.status,
         origem: (leadData.origem as any) || null,
         comercialId: leadData.comercialId || null,
@@ -524,6 +527,7 @@ export default function LeadForm() {
     telefone: data.telefone || null,
     empresa: data.empresa || null,
     descricao: data.descricao || null,
+    notas: data.notas || null,
     origem: data.origem || null,
     nif: data.nif || null,
     gamaMax: data.gamaMax || null,
@@ -882,15 +886,30 @@ export default function LeadForm() {
 
               <div className="md:col-span-2">
                 <InputWrapper
-                  label="Notas / Descrição"
+                  label="Descrição"
                   error={form.formState.errors.descricao}
                   icon={FileText}
                 >
                   <textarea
                     {...form.register("descricao")}
-                    rows={4}
+                    rows={3}
                     className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground resize-none"
-                    placeholder="Adicione detalhes importantes sobre as necessidades da lead..."
+                    placeholder="Detalhes sobre as necessidades da lead..."
+                  />
+                </InputWrapper>
+              </div>
+
+              <div className="md:col-span-2">
+                <InputWrapper
+                  label="Notas do Comercial"
+                  error={form.formState.errors.notas}
+                  icon={FileText}
+                >
+                  <textarea
+                    {...form.register("notas")}
+                    rows={3}
+                    className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none text-foreground placeholder:text-muted-foreground resize-none"
+                    placeholder="Observações internas do comercial sobre esta lead..."
                   />
                 </InputWrapper>
               </div>
