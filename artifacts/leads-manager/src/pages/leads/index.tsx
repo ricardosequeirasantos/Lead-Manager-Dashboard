@@ -3,7 +3,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { useLeads, useDeleteLead, useArquivarLead } from "@/hooks/use-leads";
 import { useComerciais } from "@/hooks/use-comerciais";
 import { Link, useLocation, useSearch } from "wouter";
-import { Plus, Search, Filter, Edit2, Trash2, Mail, Phone, Archive, ArchiveRestore, Eye, FileSpreadsheet, ChevronUp, ChevronDown, ChevronsUpDown, X } from "lucide-react";
+import { Plus, Search, Filter, Edit2, Trash2, Mail, Phone, Archive, ArchiveRestore, Eye, FileSpreadsheet, ChevronUp, ChevronDown, ChevronsUpDown, X, Calendar } from "lucide-react";
 import { getLeadStatusColor, getStatusLabel, formatDate, cn, getPotencialFromVolume, getPotencialLabel, getPotencialOrder } from "@/lib/utils";
 import type { ListLeadsParams } from "@workspace/api-client-react/src/generated/api.schemas";
 import { useAuth } from "@/contexts/auth-context";
@@ -19,6 +19,8 @@ export default function LeadsList() {
   const [mostrarArquivadas, setMostrarArquivadas] = useState(false);
   const [sortCol, setSortCol] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const [dataInicio, setDataInicio] = useState<string>("");
+  const [dataFim, setDataFim] = useState<string>("");
   const { isAdmin } = useAuth();
 
   useEffect(() => {
@@ -81,7 +83,15 @@ export default function LeadsList() {
 
   const leadsBase = (mostrarArquivadas ? leads : leads?.filter((l) => !l.arquivada))
     ?.filter((l) => !setorFilter || (l as any).setorAtividade === setorFilter)
-    ?.filter((l) => urlComercialId !== 0 || !l.comercialId);
+    ?.filter((l) => urlComercialId !== 0 || !l.comercialId)
+    ?.filter((l) => {
+      if (!dataInicio && !dataFim) return true;
+      const d = l.dataEntrada ? new Date(l.dataEntrada).getTime() : 0;
+      if (!d) return false;
+      if (dataInicio && d < new Date(dataInicio).getTime()) return false;
+      if (dataFim && d > new Date(dataFim + "T23:59:59").getTime()) return false;
+      return true;
+    });
 
   const leadsVisiveis = (() => {
     if (!leadsBase || !sortCol) return leadsBase;
@@ -189,7 +199,7 @@ export default function LeadsList() {
       </div>
 
       {/* Active filter badges */}
-      {(setorFilter || urlComercialId !== undefined) && (
+      {(setorFilter || urlComercialId !== undefined || dataInicio || dataFim) && (
         <div className="flex flex-wrap items-center gap-2 mb-4 animate-in fade-in duration-300">
           {setorFilter && (
             <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-medium dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800">
@@ -216,6 +226,19 @@ export default function LeadsList() {
                 onClick={() => setLocation("/leads")}
                 className="ml-1 p-0.5 rounded hover:bg-cyan-200 dark:hover:bg-cyan-800 transition-colors"
                 title="Limpar filtro de comercial"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </span>
+          )}
+          {(dataInicio || dataFim) && (
+            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-100 text-orange-800 border border-orange-200 text-sm font-medium dark:bg-orange-900/30 dark:text-orange-300 dark:border-orange-800">
+              <Calendar className="w-4 h-4" />
+              Datas: <strong>{dataInicio || "..."} a {dataFim || "..."}</strong>
+              <button
+                onClick={() => { setDataInicio(""); setDataFim(""); }}
+                className="ml-1 p-0.5 rounded hover:bg-orange-200 dark:hover:bg-orange-800 transition-colors"
+                title="Limpar filtro de datas"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -256,6 +279,36 @@ export default function LeadsList() {
             <option key={c.id} value={c.id}>{c.nome}</option>
           ))}
         </select>
+
+        <div className="flex items-center gap-2">
+          <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
+          <input
+            type="date"
+            value={dataInicio}
+            onChange={(e) => setDataInicio(e.target.value)}
+            className="w-full md:w-40 px-3 py-2.5 rounded-xl bg-background border border-border text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+            placeholder="De"
+            title="Data de entrada desde"
+          />
+          <span className="text-muted-foreground text-sm">a</span>
+          <input
+            type="date"
+            value={dataFim}
+            onChange={(e) => setDataFim(e.target.value)}
+            className="w-full md:w-40 px-3 py-2.5 rounded-xl bg-background border border-border text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+            placeholder="Até"
+            title="Data de entrada até"
+          />
+          {(dataInicio || dataFim) && (
+            <button
+              onClick={() => { setDataInicio(""); setDataFim(""); }}
+              className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+              title="Limpar filtro de datas"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
 
         {/* Toggle arquivadas */}
         <button
