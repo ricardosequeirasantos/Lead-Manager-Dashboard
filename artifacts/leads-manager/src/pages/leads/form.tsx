@@ -919,7 +919,7 @@ export default function LeadForm() {
           <div className="flex items-center justify-between gap-4 pt-4">
             <div className="flex items-center gap-3">
               {/* Archive / Restore button — shown when editing a perdida or already archived lead */}
-              {isEdit && !readOnly && (leadData?.status === "perdida" || leadData?.arquivada) && (
+              {isEdit && !readOnly && (
                 <button
                   type="button"
                   onClick={handleArquivar}
